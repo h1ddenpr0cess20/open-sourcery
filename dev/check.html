@@ -1,0 +1,5 @@
+<!doctype html><canvas id="c" width="8" height="8"></canvas><script type="module">
+import { createRenderer } from '../src/paint/renderer.js';
+const r = createRenderer(document.getElementById('c')); r.resize(64, 64, 1);
+const bad = r.ctx.checkAll(); console.error(bad.length ? bad.join('\n=====\n') : 'ALL SHADERS OK'); window.done = true;
+</script>
