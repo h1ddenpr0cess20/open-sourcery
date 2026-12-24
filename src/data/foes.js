@@ -138,10 +138,10 @@ const F = {
     about: 'Charts the launches. To be fair, her dates have slipped less than the engineers’ have.' },
   // ——— the Blank
   nullthing: { name: 'Null', at: 'blank', rig: 'ghost', look: { a: '#f4f0e8', b: '#d8d0c4', c: '#b0a898', dark: '#8a8278' }, options: { hood: true }, mag: 1.3, hp: 1.1, weak: ['pay', 'cad'], resist: ['tit', 'phys'], steal: ['barrel', 'commit'],
-    moves: [m('Dereference', 'mag', { pig: 'tit', pow: 1.1, w: 3 }), m('Undefined', 'mag', { pig: 'pay', to: 'all', pow: 0.75, w: 2, status: { id: 'hush', chance: 0.25, turns: 1 } })], drops: [['commit', 0.15]],
+    moves: [m('Dereference', 'mag', { pig: 'tit', pow: 0.95, w: 3 }), m('Undefined', 'mag', { pig: 'pay', to: 'all', pow: 0.6, w: 2, status: { id: 'hush', chance: 0.25, turns: 1 } })], drops: [['commit', 0.15]],
     about: 'There is' },
   erasery: { name: 'Eraser', at: 'blank', rig: 'eraser', scale: 1.15, look: { a: '#e89aa0', b: '#3f6da3', c: '#c8707a' }, atk: 1.3, hp: 1.25, spd: 1.05, weak: ['cad', 'gam'], resist: ['phys'], steal: ['barrel', 'palette'],
-    moves: [m('Rub Out', 'phys', { pow: 1.2, w: 3 }), m('Undo, Undo, Undo', 'phys', { hits: 3, to: 'random', pow: 0.6, strip: true, w: 2 })], drops: [['barrel', 0.12]],
+    moves: [m('Rub Out', 'phys', { pow: 1, w: 3 }), m('Undo, Undo, Undo', 'phys', { hits: 3, to: 'random', pow: 0.5, strip: true, w: 2 })], drops: [['barrel', 0.12]],
     about: 'It does not hate the drawing. It prefers the page.' },
   hallucination: { name: 'Hallucination', at: 'blank', rig: 'ghost', scale: 1.1, look: { a: '#e8a0c8', b: '#80c0e0', c: '#f0e080' }, mag: 1.35, spd: 1.2, weak: ['tit', 'vir'], resist: ['pay', 'phys'], steal: ['palette', 'tent'],
     moves: [m('(Smith et al., 2019)', 'mag', { pig: 'gam', w: 2, say: ['As established in Smith, Smith & Smithe (2019)…', 'There are two r’s in it. I have checked.'] }), m('Certainly!', 'mag', { pig: 'vir', w: 2, status: { id: 'doubt', chance: 0.35, turns: 1 } }), m('Cited Source', 'mag', { pig: 'pay', w: 2 })], drops: [['palette', 0.15]],
@@ -217,4 +217,4 @@ for (const [id, f] of Object.entries(FOES)) f.id = id;
 /** Who roams where, in packs. */
 export const PACKS = Object.fromEntries(['readme', 'corpus', 'forkwood', 'tollgate', 'leaderboard', 'moat', 'shard', 'drycreek', 'capitol', 'cloud', 'safehouse', 'openeye', 'blank'].map((r) => [r, Object.values(F).filter((f) => f.at === r).map((f) => f.id)]));
 /** The level of things in each region when one first gets there. */
-export const LEVELS = { readme: 1, corpus: 4, forkwood: 7, tollgate: 10, leaderboard: 13, moat: 16, shard: 19, drycreek: 22, capitol: 25, cloud: 28, safehouse: 31, openeye: 34, blank: 38 };
+export const LEVELS = { readme: 1, corpus: 4, forkwood: 7, tollgate: 10, leaderboard: 13, moat: 16, shard: 19, drycreek: 22, capitol: 25, cloud: 28, safehouse: 31, openeye: 34, blank: 37 };

@@ -9,7 +9,7 @@ import { ATTACK, GUARD, MERGE, SKILLS } from '../data/skills.js';
 import { clamp, random } from '../paint/math.js';
 
 /** A foe's bare stats at a level; its own numbers (data/foes.js) multiply them. */
-export const foeStats = (L) => ({ hp: 20 + 9.5 * L + 0.72 * L * L, atk: 9 + 2.9 * L + 0.055 * L * L, mag: 9 + 2.9 * L + 0.055 * L * L, def: 5 + 1.8 * L + 0.012 * L * L, res: 5 + 1.8 * L + 0.012 * L * L, spd: 40 + 0.8 * L, exp: 9 + 6 * L + 0.55 * L * L, tokens: 8 + 4.4 * L + 0.16 * L * L });
+export const foeStats = (L) => ({ hp: 20 + 9.5 * L + 0.72 * L * L, atk: 9 + 2.9 * L + 0.055 * L * L, mag: 9 + 2.9 * L + 0.055 * L * L, def: 5 + 1.8 * L + 0.012 * L * L, res: 5 + 1.8 * L + 0.012 * L * L, spd: 40 + 0.8 * L, exp: 9 + 6 * L + 0.55 * L * L, tokens: 8 + 4.4 * L + 0.4 * L * L });
 
 /** A hero's stats with what they carry. */
 export function heroStats(h) {

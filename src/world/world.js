@@ -25,8 +25,8 @@ export class World {
     const cell = this.cells[cellOf(t.z) * CELLS + cellOf(t.x)]; t.m = new Float32Array(INSTANCE);
     place(t.m, 0, [t.x, t.y, t.z], { yaw: t.yaw, pitch: -(t.tilt ?? 0), scale: t.s, seed: t.seed, row: t.kind === 'mirror' ? -2 : -1 }); t.def = PROPS[t.kind] ?? BUILDINGS[t.kind]; cell.things.push(t);
     const d = t.def, s = typeof t.s === 'number' ? t.s : 1; if (!d) throw new Error(`nothing is called ${t.kind}`);
-    const wall = (x, z, w, h) => { const c = Math.cos(t.yaw), n = Math.sin(t.yaw), X = t.x + (x * c + z * n) * s, Z = t.z + (-x * n + z * c) * s, W = { x: X, z: Z, yaw: t.yaw, w: (w * s) / 2, h: (h * s) / 2, r: Math.hypot(w, h) * s / 2 }; for (let j = cellOf(Z - W.r); j <= cellOf(Z + W.r); j++) for (let i = cellOf(X - W.r); i <= cellOf(X + W.r); i++) this.cells[j * CELLS + i].walls.push(W); };
-    if (d.box) wall(0, 0, d.box[0], d.box[1]); else if (d.walls) d.walls.forEach((q) => wall(...q)); else if (d.solid) { const W = { x: t.x, z: t.z, r: d.solid * s, round: true }; for (let j = cellOf(W.z - W.r); j <= cellOf(W.z + W.r); j++) for (let i = cellOf(W.x - W.r); i <= cellOf(W.x + W.r); i++) this.cells[j * CELLS + i].walls.push(W); }
+    const wall = (x, z, w, h) => { const c = Math.cos(t.yaw), n = Math.sin(t.yaw), X = t.x + (x * c + z * n) * s, Z = t.z + (-x * n + z * c) * s, W = { of: t, x: X, z: Z, yaw: t.yaw, w: (w * s) / 2, h: (h * s) / 2, r: Math.hypot(w, h) * s / 2 }; for (let j = cellOf(Z - W.r); j <= cellOf(Z + W.r); j++) for (let i = cellOf(X - W.r); i <= cellOf(X + W.r); i++) this.cells[j * CELLS + i].walls.push(W); };
+    if (d.box) wall(0, 0, d.box[0], d.box[1]); else if (d.walls) d.walls.forEach((q) => wall(...q)); else if (d.solid) { const W = { of: t, x: t.x, z: t.z, r: d.solid * s, round: true }; for (let j = cellOf(W.z - W.r); j <= cellOf(W.z + W.r); j++) for (let i = cellOf(W.x - W.r); i <= cellOf(W.x + W.r); i++) this.cells[j * CELLS + i].walls.push(W); }
     return t;
   }
   ground(x, z) { return heightAt(this.land.heights, x, z); }
@@ -37,7 +37,7 @@ export class World {
   /** Moves someone `r` wide from `p` to (x, z), round what is in the way; gives where they end up. */
   walk(p, x, z, r = 0.35, swim = false) {
     for (let pass = 0; pass < 2; pass++) for (const w of this.cells[cellOf(z) * CELLS + cellOf(x)].walls) {
-      const dx = x - w.x, dz = z - w.z;
+      if (w.of.gone > 0.5) continue; const dx = x - w.x, dz = z - w.z;
       if (w.round) { const d = Math.hypot(dx, dz), R = w.r + r; if (d < R && d > 1e-4) { x = w.x + (dx / d) * R; z = w.z + (dz / d) * R; } } else {
         const c = Math.cos(w.yaw), n = Math.sin(w.yaw), a = dx * c - dz * n, b = dx * n + dz * c, W = w.w + r, H = w.h + r;
         if (Math.abs(a) < W && Math.abs(b) < H) { let A = a, B = b; if (W - Math.abs(a) < H - Math.abs(b)) A = Math.sign(a || 1) * W; else B = Math.sign(b || 1) * H; x = w.x + A * c + B * n; z = w.z - A * n + B * c; }
@@ -48,10 +48,10 @@ export class World {
     return [x, z];
   }
   /** Whether nothing stands within `r` of (x, z). */
-  clear(x, z, r) { for (let j = cellOf(z - r); j <= cellOf(z + r); j++) for (let i = cellOf(x - r); i <= cellOf(x + r); i++) for (const w of this.cells[j * CELLS + i].walls) if (Math.hypot(w.x - x, w.z - z) < w.r + r) return false; return true; }
+  clear(x, z, r) { for (let j = cellOf(z - r); j <= cellOf(z + r); j++) for (let i = cellOf(x - r); i <= cellOf(x + r); i++) for (const w of this.cells[j * CELLS + i].walls) if (!(w.of.gone > 0.5) && Math.hypot(w.x - x, w.z - z) < w.r + r) return false; return true; }
 
   /** Whether (x, z) is inside something solid, or within `r` of it: exact, where `clear` goes by circles. */
-  solid(x, z, r = 0.3) { for (const w of this.cells[cellOf(z) * CELLS + cellOf(x)]?.walls ?? []) { const dx = x - w.x, dz = z - w.z; if (w.round) { if (Math.hypot(dx, dz) < w.r + r) return true; } else { const c = Math.cos(w.yaw), n = Math.sin(w.yaw); if (Math.abs(dx * c - dz * n) < w.w + r && Math.abs(dx * n + dz * c) < w.h + r) return true; } } return false; }
+  solid(x, z, r = 0.3) { for (const w of this.cells[cellOf(z) * CELLS + cellOf(x)]?.walls ?? []) { if (w.of.gone > 0.5) continue; const dx = x - w.x, dz = z - w.z; if (w.round) { if (Math.hypot(dx, dz) < w.r + r) return true; } else { const c = Math.cos(w.yaw), n = Math.sin(w.yaw); if (Math.abs(dx * c - dz * n) < w.w + r && Math.abs(dx * n + dz * c) < w.h + r) return true; } } return false; }
 
   // ———————————————————————————————————————————————— color coming back
   /** Sets how free region `id` is; the paint follows over some seconds. */

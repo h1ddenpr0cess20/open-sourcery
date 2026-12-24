@@ -16,5 +16,5 @@ export function statsAt(id, L) {
   return { hp: Math.round((62 + 17.5 * L + 0.10 * L * L) * g.hp), mp: Math.round((18 + 3.6 * L) * g.mp), atk: Math.round((9 + 2.0 * L) * g.atk), mag: Math.round((9 + 2.0 * L) * g.mag), def: Math.round((6 + 1.3 * L) * g.def), res: Math.round((6 + 1.3 * L) * g.res), spd: Math.round((40 + 0.8 * L) * g.spd), luck: 5 + Math.floor(L / 5) };
 }
 /** What it takes to go from level L to the next. */
-export const nextLevel = (L) => Math.round(26 + 17 * L + 3.4 * L * L);
+export const nextLevel = (L) => Math.round(26 + 14 * L + 5.4 * L * L);
 export const MOST = 60;

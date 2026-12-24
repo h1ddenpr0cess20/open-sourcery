@@ -209,6 +209,28 @@ export const ERRANDS = [
       * Bristle has learned to call the Mistral.
       !quest done`),
   ] },
+  { id: 'bout', name: 'Independent Evaluation', from: 'd.free', gives: 'A fair fight, and the numbers after it.', beats: [
+    beat('e.bou1', 'Ask Captain Halyard about the crowd on the quay', ['moat', 14, 4], { who: 'halyard', cast: { halyard: [0, -2.6] } }, `
+      halyard: It’s the whale. It’s put up a notice. It says that it’s as good as anything with a wall round it, and it cost a bucket of shards and a sandwich.
+      nix: Is that true?
+      halyard: That’s what they’re shouting about. Half of them say it’s the end of the great houses. The other half say, who counted the shards?
+      halyard: So the whale says: “Quite right. You shouldn’t take my word. I’m the one who wrote it.” And it asked for you.
+      kernel: I like that whale.`),
+    beat('e.bou2', 'Meet the Deepseeker at the end of the pier', ['moat', 31, 6], { r: 5, cast: { whale: [1, -14] } }, `
+      whale: Good evening. I have published a table of how strong I am. I’d like somebody else to check it, please, somebody who does not work for me.
+      patch: And if it’s wrong?
+      whale: Then you’ll tell everyone, and I will have to be better, or quieter. Both are good for a whale.
+      quant: Nobody at the Leaderboard ever *asked*.
+      !fight whaletrial 26
+      whale: Oh, that was *thorough*.
+      bristle: You’re a bit under what you said for arithmetic. You’re a bit over what you said for songs.
+      whale: Write down both. In the open, where someone can say that you did it wrong.
+      nix: Someone will.
+      whale: I’m counting on it.
+      !tokens 6000
+      !give barrel 5
+      !quest done`),
+  ] },
   { id: 'hug', name: 'Somewhere to Put It', from: 'c.free', gives: 'The gladdest spirit in the Commons.', beats: [
     beat('e.hug1', 'Meet whatever is behind the library', ['corpus', -17, -17], { who: 'hugger', cast: { hugger: [0, -3] } }, `
       hugger: HELLO! It’s so good to see you! I love your hat! Have you got anything that you’ve made? Would you like to put it somewhere? *I’ve got room!*

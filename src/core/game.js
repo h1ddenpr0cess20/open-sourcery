@@ -53,7 +53,7 @@ export class Game {
   run() { let last = performance.now(); const go = (now) => { this.loop = requestAnimationFrame(go); const real = (now - last) / 1000; last = now; this.frame(Math.min(0.05, real), real); }; this.loop = requestAnimationFrame(go); }
   frame(dt, real = dt) {
     this.pacing(real); this.input.poll(); this.clock += dt; for (const t of this.tasks.slice()) { t.t += dt / Math.max(1e-6, t.time); if (t.t >= 1) { this.tasks.splice(this.tasks.indexOf(t), 1); t.f(1); t.done(); } else t.f(t.t); }
-    if (this.scene === 'field' && this.playing) { const s = this.state; s.time += dt; if (!this.ui.busy) s.hour = (s.hour + dt / 42) % 24; }
+    if (this.scene === 'field' && this.playing) { const s = this.state; s.time += dt; if (!this.ui.busy) s.hour = (s.hour + dt / 42) % 24; if ((this.kept = (this.kept ?? 0) + dt) > 60 && !this.busy && !this.ui.busy) { this.kept = 0; this.save(true); } }
     this.update(dt); this.paint(dt);
   }
   update(dt) {
@@ -108,11 +108,13 @@ export class Game {
 
   // ———————————————————————————————————————————————— what happens
   press(a, again) { if (this.ui.press(a, again)) return; if (this.scene !== 'field' || this.busy) return; if (a === 'ok') this.act(); else if (a === 'menu' || a === 'back') this.openMenu(); else if (a === 'map') this.openMap(); }
-  tapped() { if (this.scene === 'field' && !this.ui.busy) this.act(); }
+  tapped() { if (this.scene === 'field' && !this.ui.busy) this.act(); else if (this.ui.layers.at(-1)?.el?.classList.contains('talk')) this.ui.press('ok'); }
   act() { const s = this.field.stop; if (this.scene === 'field' && !this.ui.busy && !this.busy && s) { this.sound('ok'); this.ui.prompt(null); this.field.stop = null; s.do(); } }
   async guard(f) { if (this.busy) return; this.busy = true; try { return await f(); } finally { this.busy = false; } }
   tell(beat, errand = null) { return this.guard(() => this.director.play(beat, errand)); }
-  beatDone(beat) { const s = this.state; s.beat = Math.max(s.beat, NTH.get(beat.id) + 1); this.asked = null; this.field.recast(true); this.save(true); const n = this.goal(); if (n && n.r < 900) this.ui.toast(n.aim); }
+  beatDone(beat) { const s = this.state; s.beat = Math.max(s.beat, NTH.get(beat.id) + 1); this.asked = null; this.field.recast(true); this.save(true); const n = this.goal(); if (n && n.r < 900) this.ui.toast(n.aim); if (beat.id === BEATS[0].id) this.teach(); }
+  /** How one gets about, said once. */
+  teach() { const m = this.input.mode, L = m === 'touch' ? ['Left thumb walks', 'Right thumb looks round', 'Tap to talk, open, and go in'] : m === 'pad' ? ['Left stick walks, X runs', 'Right stick looks round', 'A to do things, Y for your book'] : ['WASD or arrows to walk, Shift to run', 'Drag to look round, wheel to come closer', 'E to do things, Tab for your book, M for the map']; L.forEach((t, i) => setTimeout(() => this.ui.toast(t), 900 + i * 2600)); }
   errandDone({ errand, step }) { const s = this.state; s.errands[errand.id] = step + 1; s.flags[`did.${errand.beats[step].id}`] = 1; this.asked = null; const over = step + 1 >= errand.beats.length; if (!over) s.flags.follow = errand.id; else if (s.flags.follow === errand.id) delete s.flags.follow; this.field.recast(true); this.sound('quest'); this.ui.toast(over ? `Errand done: ${errand.name}` : `Errand: ${errand.beats[step + 1].aim}`); this.save(true); }
   battle(ids, o) { return fight(this, ids, o); }
   /** A meeting on the road. */
