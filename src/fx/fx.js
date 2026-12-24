@@ -51,7 +51,8 @@ export class Fx {
     return this;
   }
   /** What is left of it on the ground. */
-  stain(p, pig, size = 0.8, alpha = 1) { this.splats.push([[p[0], 0, p[2]], size, typeof pig === 'string' && PIGMENTS[pig] ? (pig === 'tit' ? colorsOf(pig).deep : colorsOf(pig).main) : col(pig), pig === 'tit' ? alpha * 0.35 : alpha]); return this; }
+  /** (Red on the ground lies down orange: it is paint, and nobody should wonder.) */
+  stain(p, pig, size = 0.8, alpha = 1) { if (pig === 'cad') pig = '#f08a3c'; this.splats.push([[p[0], 0, p[2]], size, typeof pig === 'string' && PIGMENTS[pig] ? (pig === 'tit' ? colorsOf(pig).deep : colorsOf(pig).main) : col(pig), pig === 'tit' ? alpha * 0.35 : alpha]); return this; }
 
   // ———————————————————————————————————————————————— strokes
   /**
