@@ -138,9 +138,9 @@ export function createRenderer(canvas) {
 
   function draw(scene) {
     const { camera, look, time, dt, statics = [], focus = camera.at, page = {}, wind = [0.6, 0.2, 1], water = 0 } = scene;
-    const near = 0.15, far = 1500, view = lookAt(camera.eye, camera.at, camera.up ?? [0, 1, 0]), projection = perspective(camera.fov, size.w / size.h, near, far), viewProjection = times(projection, view), sun = unit(look.sun);
+    const near = 0.15, far = 1500, view = lookAt(camera.eye, camera.at, camera.up ?? [0, 1, 0]), aspect = size.w / size.h, projection = perspective(aspect < 1.15 && !camera.exact ? 2 * Math.atan(Math.tan(camera.fov / 2) * Math.min(1.75, 1.15 / aspect)) : camera.fov, aspect, near, far), viewProjection = times(projection, view), sun = unit(look.sun);
     last = { view, projection, viewProjection, eye: camera.eye };
-    fluid.step(dt, page.wet);
+    if (!scene.void) fluid.step(dt, page.wet);
     for (const r of dirty) bones.update(boneData.subarray(r * ROW * 4, (r + 1) * ROW * 4), 0, r, ROW, 1);
     dirty.clear();
     // The light's own view, moved in whole texels so that shadows hold still.
@@ -214,7 +214,7 @@ export function createRenderer(canvas) {
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, size.w, size.h);
     P.page.use().set({
       uNoise: sampler3, uPaper: sheet, uScene: { tex: sceneColor.tex, unit: 0 }, uInfo: { tex: info.tex, unit: 1 }, uDepth: { tex: depth.tex, unit: 2 }, uWet: { tex: fluid.tex?.tex ?? paper.tex, unit: 3 }, uSize: [size.w, size.h], uNearFar: [near, far], uPixel: size.ratio, uTime: time,
-      uPage: [page.edges ?? 0.95, page.pencil ?? 0.8, page.wobble ?? 1, page.border ?? 0.6], uMood: [page.color ?? 1, page.vignette ?? 0.12, 0, 0], uReveal: page.reveal ?? [0.5, 0.5, 1, 0], uWetOn: fluid.on && fluid.busy ? 1 : 0, uGrade: page.grade ?? [1, 1, 1],
+      uPage: [page.edges ?? 0.95, page.pencil ?? 0.8, page.wobble ?? 1, page.border ?? 0.6], uMood: [page.color ?? 1, page.vignette ?? 0.12, 0, 0], uReveal: page.reveal ?? [0.5, 0.5, 1, 0], uWetOn: fluid.on && fluid.busy && !scene.void ? 1 : 0, uGrade: page.grade ?? [1, 1, 1],
     });
     screen();
   }

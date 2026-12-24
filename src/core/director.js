@@ -13,6 +13,8 @@ const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 /** Thrown when a fight in the middle of a scene was lost, and the player would sooner wake up somewhere else. */
 export class Stopped extends Error {}
 /** Those who speak from something that is already standing there. */
+/** Where to look at those whose face is not at the top of them, so that it is not behind the words. */
+const LOW = { slime: 0.28, lock: 0.38, gate: 0.5, golem: 0.58, robot: 0.6, server: 0.5, scroll: 0.5, penguin: 0.6, scraper: 0.4, eraser: 0.4, hand: 0.5 };
 const FIXED = { robots: ['corpus', -40, 30, 2.1] };
 
 export class Director {
@@ -93,7 +95,7 @@ export class Director {
   look(a, near = false) {
     if (this.shot?.of === a.id && !near) return; const { world } = this.g, party = this.g.state.party.map((id) => this.f.bodies[id]).filter(Boolean), others = [...this.actors.values()].filter((c) => c !== a), foe = a.hero || a.id === 'quant' ? (this.last && !this.last.hero && this.last.id !== 'quant' && this.last !== a ? this.last : others[0]) : null, T = this.tall(a), k = clamp(T / 1.8, 0.72, 5), mid = a.hero || a.id === 'quant' ? (foe ? foe.p : [a.p[0] + this.d[0] * 3, a.p[1], a.p[2] + this.d[1] * 3]) : [party.reduce((s, b) => s + b.p[0], 0) / party.length, a.p[1], party.reduce((s, b) => s + b.p[2], 0) / party.length], v = [mid[0] - a.p[0], mid[2] - a.p[2]], l = Math.hypot(...v) || 1; v[0] /= l; v[1] /= l;
     let best = null; for (const side of this.n % 2 ? [1, -1] : [-1, 1]) for (const [D, s] of [[2.5, 1.15], [2.0, 1.5], [3.3, 0.9], [1.7, 0.7], [1.1, 2.3], [0.2, 2.6]]) { const x = a.p[0] + (v[0] * D - v[1] * side * s) * k, z = a.p[2] + (v[1] * D + v[0] * side * s) * k; let bad = world.solid(x, z, 0.5) ? 8 : 0; for (let t = 0.15; t < 0.95; t += 0.1) if (world.solid(lerp(a.p[0], x, t), lerp(a.p[2], z, t), 0.12)) bad += 1.5; for (const o of [...party, ...others.map((c) => c.b)]) { if (o === a.b) continue; const dx = o.p[0] - x, dz = o.p[2] - z, ax = a.p[0] - x, az = a.p[2] - z, L = Math.hypot(ax, az), t = (dx * ax + dz * az) / (L * L), off = Math.abs(dx * az - dz * ax) / L; if (Math.hypot(dx, dz) < 0.85) bad += 4; if (t > 0.05 && t < 0.92 && off < 0.42) bad += 2.5; } bad += Math.abs(D - 2.5) * 0.4; if (!best || bad < best.bad) best = { x, z, bad }; }
-    const y = Math.max(a.p[1] + T * (T > 3 ? 0.36 : 0.86), world.floor(best.x, best.z) + 0.5), t0 = this.clock, h = a.p[1] + T * (a.b?.scale && T < 1.2 ? 0.55 : T > 3 ? 0.56 : 0.86), side = [v[1], -v[0]]; this.shot = { of: a.id, eye: () => { const p = Math.min(1, (this.clock - t0) * 0.05); return [lerp(best.x, a.p[0], p * 0.22), y + 0.04, lerp(best.z, a.p[2], p * 0.22)]; }, at: () => [a.p[0] + side[0] * 0.05, h, a.p[2] + side[1] * 0.05], fov: T > 3 ? 0.9 : 0.62 }; this.cutTo = true;
+    const y = Math.max(a.p[1] + T * (T > 3 ? 0.36 : 0.86), world.floor(best.x, best.z) + 0.5), t0 = this.clock, low = LOW[a.b?.kind], h = a.p[1] + T * (low ?? (a.b?.scale && T < 1.2 ? 0.55 : T > 3 ? 0.56 : 0.86)), side = [v[1], -v[0]]; this.shot = { of: a.id, eye: () => { const p = Math.min(1, (this.clock - t0) * 0.05); return [lerp(best.x, a.p[0], p * 0.22), y + 0.04, lerp(best.z, a.p[2], p * 0.22)]; }, at: () => [a.p[0] + side[0] * 0.05, h, a.p[2] + side[1] * 0.05], fov: T > 3 ? 0.9 : low ? 0.76 : 0.62 }; this.cutTo = true;
   }
   /** Everyone in it. */
   wide(slow = false) {

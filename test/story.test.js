@@ -12,6 +12,7 @@ import { ITEMS, TOWN_ORDER } from '../src/data/items.js';
 import { SKILLS } from '../src/data/skills.js';
 import { FIELD, SONGS } from '../src/audio/songs.js';
 import { region } from '../src/world/land.js';
+import { TALL } from '../src/figures/creatures.js';
 
 const CHAPTERS = [...ONE, ...TWO, ...THREE], MAIN = CHAPTERS.flatMap((c) => c.beats), ASKED = ERRANDS.flatMap((e) => e.beats), ALL = [...MAIN, ...ASKED], known = (id) => PEOPLE[id] || FOES[id];
 
@@ -30,3 +31,4 @@ test('every boss is met somewhere', () => { const met = new Set(ALL.flatMap((b) 
 test('errands start somewhere, and pay', () => { const ids = new Set(ALL.map((b) => b.id)); for (const e of ERRANDS) { assert.ok(ids.has(e.from), e.id); assert.ok(e.beats[0].who, `${e.id}: nobody asks`); assert.ok(e.gives); assert.ok(e.beats.some((b) => /!(give|tokens|learn|key)/.test(b.text)), `${e.id} gives nothing`); } });
 test('every town has folk, who say one thing before and another after', () => { for (const t of TOWN_ORDER) { if (t === 'blank') { assert.equal(FOLK[t].length, 0, 'nobody lives in the Blank'); continue; } assert.ok(FOLK[t]?.length >= 3, t); for (const [sort, name, before, after] of FOLK[t]) { assert.ok(DRESS[sort], `${t}/${name}: ${sort}`); assert.ok(before && after, `${t}/${name}`); } assert.ok(SONGS[FIELD[t]], t); } });
 test('American spelling', () => { const words = /\b(colour|grey|honour|favour|labour|neighbour|centre|theatre|realis|organis|recognis|apologis|licence|defence|offence|travell|cancell|jewell|plough|whilst|programme|cheque|tyre)\w*/i; for (const b of ALL) assert.equal(b.text.match(words)?.[0] ?? null, null, b.id); for (const [t, L] of Object.entries(FOLK)) for (const p of L) assert.equal(`${p[2]} ${p[3]}`.match(words)?.[0] ?? null, null, `${t}/${p[1]}`); });
+test('every body has a height, for the camera', () => { for (const [id, p] of [...Object.entries(PEOPLE), ...Object.entries(FOES).map(([k, f]) => [k, { def: f }])]) { const rig = p.def?.rig; if (rig && rig !== 'human') assert.ok(TALL[rig] > 0, `${id}: ${rig}`); } });

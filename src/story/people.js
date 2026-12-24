@@ -21,7 +21,7 @@ export const PEOPLE = {
   // ——— the Leaderboard
   elo: P('Elo', 'Umpire of the Arena', { robe: '#e8e0d0', shirt: '#e8e0d0', trim: '#3a3a4a', hair: '#b8b0a8', hat: '#3a3a4a' }, { face: 'beard', wear: ['robe', 'belt', 'cap'], arms: 'staff:gavel', carry: 'staff' }),
   bench: { name: 'The Benchmaxxer', note: 'First, in everything', foe: 'benchmaxxer' },
-  clod: { name: 'Clod', note: 'a Model of House Anthropos', def: { rig: 'robot', look: { a: '#d08a64', b: '#f2e6d4', c: '#a85a3a', eye: '#4a3a34', glow: '#ffd9a0' }, scale: 1.0 } },
+  clod: { name: 'Clod', note: 'a Model of House Anthropos', def: { rig: 'robot', look: { a: '#d08a64', b: '#f2e6d4', c: '#a85a3a', eye: '#4a3a34', glow: '#ffd9a0' }, scale: 0.8 } },
   // ——— Port Weighanchor
   halyard: P('Captain Halyard', 'Harbormaster', { shirt: '#2f4a6a', robe: '#2f4a6a', trousers: '#3a3a44', trim: '#d8b050', hair: '#e8e4dc', hat: '#2f4a6a', skin: '#a8744e' }, { face: 'beard', build: [1.1, 1, 1.1], wear: ['belt', ['cape', { long: 0.7 }], 'cap'] }),
   whale: { name: 'The Deepseeker', note: 'a whale', foe: 'whaletrial' },
