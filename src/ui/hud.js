@@ -21,7 +21,7 @@ export class Hud {
     if (this.chief) { const c = this.chief, [, hp, soak, m] = this.chiefEl.children; hp.style.setProperty('--v', c.hp / c.max.hp); soak.style.setProperty('--v', c.soaked ? 1 : c.soak / c.soakMax); m.replaceChildren(...this.marks(c)); }
     this.gauge(this.b.merge); this.line();
   }
-  line() { const L = this.b.order(8); this.orders.replaceChildren(...L.map((u) => h('div', { title: u.name, style: { backgroundImage: `var(--blot-${u.side === 'party' ? u.id : 'foe'})` } }, this.g.faces.of(u.side === 'party' ? u.id : u.id, u.side === 'party' ? null : u.def)))); }
+  line() { const L = this.b.order(innerHeight < 640 ? 6 : 8); this.orders.replaceChildren(...L.map((u) => h('div', { title: u.name, style: { backgroundImage: `var(--blot-${u.side === 'party' ? u.id : 'foe'})` } }, this.g.faces.of(u.side === 'party' ? u.id : u.id, u.side === 'party' ? null : u.def)))); }
   gauge(n) { this.pull.children[1].style.setProperty('--v', n / 100); this.pull.classList.toggle('full', n >= 100); this.pull.firstChild.textContent = n >= 100 ? 'Merge! Ready' : 'Merge'; }
   turn(u) { for (const [x, e] of this.mates) e.root.classList.toggle('on', x === u); this.line(); }
   status() { this.refresh(); }

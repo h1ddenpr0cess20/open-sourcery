@@ -11,7 +11,7 @@ export const TOWNS = {
   forkwood: { houses: 6, marks: [['greatfork', 0, -26, 0], ['stall', -12, 9, 2.3], ['well', 11, 6, 0]], shops: ['arms', 'magic', 'item', 'inn', 'charm'] },
   tollgate: { houses: 7, marks: [['tollhouse', 22, 26, 0.72], ['stall', -12, 6, 1.6], ['well', 2, -11, 0]], shops: ['arms', 'magic', 'item', 'inn', 'charm'] },
   leaderboard: { houses: 5, marks: [['arena', 0, -34, 0], ['tent', 24, 14, -2], ['tent', -25, 13, 2, 0.9], ['tent', -30, -6, 1.6, 0.8], ['stall', 12, 8, -2.2]], shops: ['arms', 'magic', 'item', 'inn', 'charm'] },
-  moat: { houses: 8, marks: [['lighthouse', 34, 34, 0], ['ship', 62, 8, 0.5, 1.2], ['ship', 78, 42, 2.4], ['pier', 38, 6, 1.57], ['stall', -12, 9, 2], ['crate', 31, -6, 0], ['crate', 33, 14, 1]], shops: ['arms', 'magic', 'item', 'inn', 'charm'] },
+  moat: { houses: 8, marks: [['lighthouse', 23, 33, 0], ['ship', 62, 8, 0.5, 1.2], ['ship', 78, 42, 2.4], ['pier', 19.5, 6, 1.5708], ['stall', -12, 9, 2], ['crate', 17, -7, 0], ['crate', 19, 12, 1]], shops: ['arms', 'magic', 'item', 'inn', 'charm'] },
   shard: { houses: 5, marks: [['hoard', -4, -52, 0], ['stall', 12, 7, -2.2], ['well', -9, 5, 0]], shops: ['arms', 'magic', 'item', 'inn', 'charm'] },
   drycreek: { houses: 6, marks: [['watertower', 22, -20, 0.4], ['drywell', 0, -6, 0], ['stall', -12, 8, 2.1]], shops: ['arms', 'magic', 'item', 'inn', 'charm'] },
   capitol: { houses: 8, marks: [['capitol', 0, -32, 0], ['statue', -8, -9, 0.4, 1.4], ['statue', 8, -9, -0.4, 1.4], ['stall', 14, 10, -2.3]], shops: ['arms', 'magic', 'item', 'inn', 'charm'] },
@@ -29,7 +29,7 @@ export function makeLayout(land) {
   for (const R of REGIONS) {
     const T = TOWNS[R.id], [cx, cz] = R.at, rand = random(R.id.length * 77 + R.id.charCodeAt(1)), taken = [], shops = {};
     const free = (x, z, r) => taken.every(([a, b, q]) => Math.hypot(a - x, b - z) > q + r) && roadAt(x, z) > r * 0.8 + 1.6 && at(x, z) > 1.2;
-    for (const [kind, x, z, yaw = 0, s = 1] of T.marks) { const b = BUILDINGS[kind], big = b ? (b.walls ? 15 : (b.solid ?? 1) + 2) : 2; taken.push([cx + x, cz + z, big]); const t = put(kind, cx + x, cz + z, yaw, s); if (kind === 'ship') t.y = 0; if (kind === 'pier') t.y = 0.4; }
+    for (const [kind, x, z, yaw = 0, s = 1] of T.marks) { const b = BUILDINGS[kind], big = b ? (b.walls ? 15 : (b.solid ?? 1) + 2) : 2; taken.push([cx + x, cz + z, big]); const t = put(kind, cx + x, cz + z, yaw, s); if (kind === 'ship') t.y = 0; if (kind === 'pier') t.y = 0.55; }
     if (R.id !== 'blank') { taken.push([cx, cz, 12]); put('mirror', cx - 6, cz - 7, 0.6); taken.push([cx - 6, cz - 7, 2.5]); } else put('mirror', cx + 9, cz + 12, -0.7);
     // The shops face the square; the houses stand behind.
     const ring = (kind, r0, r1, tell) => { for (let tries = 0; tries < 220; tries++) { const a = rand() * Math.PI * 2, r = lerp(r0, r1, rand() * (0.3 + tries / 220)), x = cx + Math.sin(a) * r, z = cz + Math.cos(a) * r; if (!free(x, z, 4.6)) continue; const yaw = Math.atan2(cx - x, cz - z); taken.push([x, z, 4.4]); put(kind, x, z, yaw); tell?.([x + Math.sin(yaw) * 3.5, z + Math.cos(yaw) * 3.5], yaw); return true; } return false; };

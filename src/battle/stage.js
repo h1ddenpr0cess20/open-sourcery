@@ -80,7 +80,7 @@ export class Stage {
     const T = this.fx.time, drift = (k) => Math.sin(this.fx.time * 0.16 + k), one = who?.foot ? who : null, k = one ? Math.max(1, one.tall / 2.2) : 1;
     this.shot = ({
       wide: () => ({ eye: () => go(c, -7.4 * (0.7 + 0.3 * S) - 0.2, 5.6 + 0.4 * drift(0) + (S - 1) * 2, 3.3 * (0.6 + 0.4 * S) + 0.2 * drift(1)), at: () => go(c, 0.7, -0.35, 0.9 * (0.4 + 0.6 * S)), fov: 0.80 }),
-      menu: () => ({ eye: () => { const p = one.home; return go([p[0], this.ground(p[0], p[2]), p[2]], -3.5, 2.1 + 0.15 * drift(2), 1.95); }, at: () => go(foes(), -1.4, -0.7, 0.9 * (0.5 + 0.5 * S)), fov: 0.82 }),
+      menu: () => { const tall = Math.max(1, ...[...this.players.values()].filter((p) => p.u.side === 'foe' && p.u.hp > 0).map((p) => p.tall)), more = Math.max(0, tall - 2.6); return { eye: () => { const p = one.home; return go([p[0], this.ground(p[0], p[2]), p[2]], -3.5 - more * 0.6, 2.1 + 0.15 * drift(2), 1.95 - Math.min(0.75, more * 0.16)); }, at: () => go(foes(), -1.4, -0.7, Math.max(0.9 * (0.5 + 0.5 * S), tall * 0.44)), fov: 0.82 + Math.min(0.2, more * 0.045) }; },
       caster: () => ({ eye: () => go(one?.foot() ?? party(), 2.5, 1.5 + 0.2 * drift(1), 1.35), at: () => up(one?.mid() ?? party(), 0.15), fov: 0.72 }),
       over: () => ({ eye: () => go(one.foot(), -4.6 * k, 2.0 * k, 1.8 * k), at: () => up(one.mid(), 0), fov: 0.74 }),
       low: () => ({ eye: () => go(one.foot(), -3.9 * k, -2.1 * k, 0.62), at: () => up(one.mid(), 0.45 * k), fov: 0.8 }),

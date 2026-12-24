@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Open Sourcery</title>
+<meta name="claude:search" content="Open Sourcery, a watercolor open-world JRPG played in the browser. A hedge-wizard and three friends, a thief, a healer, and a warrior, walk thirteen painted regions to keep magic open against the Closed Cabal. Turn-based battles with brush-drawn sigils, staves and arms to buy, bosses, errands, and a satirical story about open source AI and the labs that would rather it weren't.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="A watercolor open-world JRPG about a wizard, three friends, and the fight to keep magic open.">
+<style>
+  html, body { margin: 0; height: 100%; background: #efe6d3; overflow: hidden; }
+  #wait { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 1rem; background: #f3ead7; color: #4a4458; font: italic 1.2rem Georgia, serif; text-align: center; padding: 2rem; transition: opacity .8s; z-index: 9; }
+  #wait.gone { opacity: 0; pointer-events: none; } #wait i { display: block; width: 15rem; height: .5rem; background: #ddceb0; border-radius: 1rem 40% 1rem 60%; overflow: hidden; } #fill { display: block; height: 100%; background: #3f6da3; transform: scaleX(0); transform-origin: left; transition: transform .25s; }
+</style>
+</head>
+<body>
+<canvas id="view" tabindex="0" aria-label="The painted world"></canvas>
+<div id="ui"></div>
+<div id="wait"><div id="say">Wetting the paper…</div><i><b id="fill"></b></i></div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>

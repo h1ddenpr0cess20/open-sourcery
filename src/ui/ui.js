@@ -8,6 +8,8 @@ export function h(what, props = null, ...kids) {
   if (props) for (const [k, v] of Object.entries(props)) { if (v === undefined || v === null || v === false) continue; if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else if (k === 'style') Object.assign(e.style, v); else if (k === 'vars') for (const [a, b] of Object.entries(v)) e.style.setProperty(`--${a}`, b); else if (k in e && k !== 'role') e[k] = v; else e.setAttribute(k, v); }
   for (const c of kids.flat(3)) if (c !== null && c !== undefined && c !== false) e.append(c.nodeType ? c : document.createTextNode(c)); return e;
 }
+/** Puts `kids` (and lists of them) in `e`, in place of what was there. */
+export const fill = (e, ...kids) => e.replaceChildren(...h('div', null, kids).childNodes);
 export const bar = (kind, v) => h(`div.bar.${kind}`, { vars: { v: Math.max(0, Math.min(1, v)) } }, h('i'));
 export const mark = (pig) => h('span.mark', { style: { backgroundImage: `var(--blot-${pig})` } });
 
@@ -16,7 +18,7 @@ export class List {
   constructor(items, o = {}) { this.o = o; this.i = 0; this.el = h(`div.list${o.cls ? `.${o.cls}` : ''}`, { role: 'listbox' }); this.set(items, o.at ?? 0); }
   set(items, at = this.i) {
     this.items = items; this.el.replaceChildren(...items.map((t, i) => h(`button.pick${t.off ? '.off' : ''}`, { type: 'button', role: 'option', tabIndex: -1, onpointerenter: (e) => { if (e.pointerType === 'mouse' && this.i !== i) this.go(i, true); }, onclick: (e) => { e.stopPropagation(); this.go(i, true); this.pick(); } }, h('span', null, t.mark ? mark(t.mark) : null, t.label), h('span.right.num', null, t.right ?? ''))));
-    this.i = Math.max(0, Math.min(items.length - 1, at)); this.show(); if (items.length) this.o.move?.(this.i);
+    this.i = Math.max(0, Math.min(items.length - 1, at)); this.show(); Promise.resolve().then(() => { if (this.items.length && this.el.isConnected) this.o.move?.(this.i); });
   }
   show() { [...this.el.children].forEach((c, i) => { c.classList.toggle('on', i === this.i); c.setAttribute('aria-selected', i === this.i); }); this.el.children[this.i]?.scrollIntoView?.({ block: 'nearest' }); }
   go(i, quiet = false) { if (!this.items.length) return; this.i = (i + this.items.length) % this.items.length; this.show(); this.o.move?.(this.i); if (!quiet) this.o.sound?.('move'); }
@@ -41,9 +43,9 @@ export class UI {
   say(name, text, { face = null, note = null } = {}) {
     return new Promise((done) => {
       const p = h('p'), more = h('span.more', { hidden: true }, '▾'), el = h(`div.talk.sheet${name ? '' : '.plain'}`, { onclick: () => on('ok') }, name ? h('div.face', { style: { backgroundImage: 'var(--blot-paper)' } }, face ?? '') : null, h('div', null, name ? h('h3', null, name, note ? h('small', null, note) : null) : null, p), more);
-      let n = 0, last = performance.now(), over = false; const fast = this.game.settings.text, rate = [38, 70, 9999][fast ?? 1]; const T = document.createTextNode(''), rest = h('span', { style: { opacity: 0 } }, text); p.append(T, rest);
-      const tick = (now) => { if (over) return; const was = n | 0; n = Math.min(text.length, n + ((now - last) / 1000) * rate); last = now; if ((n | 0) !== was) { T.data = text.slice(0, n | 0); rest.textContent = text.slice(n | 0); if ((n | 0) % 3 === 0 && name) this.sound(`voice:${name}`); } if (n >= text.length) { more.hidden = false; return; } requestAnimationFrame(tick); }; requestAnimationFrame(tick);
-      const on = (a) => { if (over || (a !== 'ok' && a !== 'back')) return; if (n < text.length) { n = text.length; T.data = text; rest.textContent = ''; more.hidden = false; return; } over = true; this.sound('page'); this.drop(l); done(); }; const l = this.push({ el: this.add(el), key: on });
+      let n = 0, last = performance.now(), over = false; const fast = this.game.settings.text, rate = [38, 70, 9999][fast ?? 1]; const runs = String(text).split(/(?<!\*)\*([^*\s][^*]*)\*(?!\*)/).map((t, i) => { const seen = document.createTextNode(''), hid = h('span', { style: { opacity: 0 } }, t); p.append(i % 2 ? h('em', null, seen, hid) : h('span', null, seen, hid)); return { t, seen, hid }; }), long = runs.reduce((s, r) => s + r.t.length, 0), upto = (k) => { for (const r of runs) { const m = Math.max(0, Math.min(r.t.length, k)); if (r.seen.data.length !== m) { r.seen.data = r.t.slice(0, m); r.hid.textContent = r.t.slice(m); } k -= r.t.length; } };
+      const tick = (now) => { if (over) return; const was = n | 0; n = Math.min(long, n + ((now - last) / 1000) * rate); last = now; if ((n | 0) !== was) { upto(n | 0); if ((n | 0) % 3 === 0 && name) this.sound(`voice:${name}`); } if (n >= long) { more.hidden = false; return; } requestAnimationFrame(tick); }; requestAnimationFrame(tick);
+      const on = (a) => { if (over || (a !== 'ok' && a !== 'back')) return; if (n < long) { n = long; upto(n); more.hidden = false; return; } over = true; this.sound('page'); this.drop(l); done(); }; const l = this.push({ el: this.add(el), key: on });
     });
   }
   /** Picks one of `options` (words); gives its number. */

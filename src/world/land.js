@@ -143,7 +143,7 @@ export function heightAt(heights, x, z) {
 }
 /** The top of a bridge at (x, z), or null where there is none. */
 export function deckAt(bridges, x, z) {
-  for (const b of bridges) { const dx = x - b.at[0], dz = z - b.at[1], c = Math.cos(b.yaw), s = Math.sin(b.yaw), along = dx * s + dz * c, across = dx * c - dz * s; if (Math.abs(across) < 2.5 && Math.abs(along) < b.long / 2) { const t = along / b.long + 0.5; return lerp(b.ends[0], b.ends[1], t) + 0.9 * Math.sin(Math.PI * t) + 0.06; } }
+  for (const b of bridges) { const dx = x - b.at[0], dz = z - b.at[1], c = Math.cos(b.yaw), s = Math.sin(b.yaw), along = dx * s + dz * c, across = dx * c - dz * s; if (Math.abs(across) < (b.wide ?? 2.5) && Math.abs(along) < b.long / 2) { const t = along / b.long + 0.5; return lerp(b.ends[0], b.ends[1], t) + (b.arch ?? 0.9) * Math.sin(Math.PI * t) + 0.06; } }
   return null;
 }
 

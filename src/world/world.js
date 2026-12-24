@@ -15,8 +15,8 @@ export class World {
     const w = new World(); w.r = renderer;
     await tell(0.05); w.land = makeLand(); await tell(0.4);
     w.freed = { ...freed }; w.shown = { ...freed }; w.paint = paintMap(w.shown);
-    renderer.setLand({ world: WORLD, grid: GRID, heights: w.land.heights, ground: groundColors(w.land), groundSize: COLORS, paint: w.paint, paintSize: PAINT_SIZE }); await tell(0.75);
-    const layout = makeLayout(w.land); w.places = layout.places; await tell(0.85);
+    renderer.setLand({ world: WORLD, grid: GRID, heights: w.land.heights, ground: (w.colors = groundColors(w.land)), groundSize: COLORS, paint: w.paint, paintSize: PAINT_SIZE }); await tell(0.75);
+    const layout = makeLayout(w.land); w.places = layout.places; w.decks = layout.things.filter((t) => t.kind === 'pier').map((t) => ({ at: [t.x + Math.sin(t.yaw) * 8.6, t.z + Math.cos(t.yaw) * 8.6], yaw: t.yaw, long: 18, ends: [t.y + 1.26, t.y + 1.26], arch: 0, wide: 1.6 })); await tell(0.85);
     w.cells = Array.from({ length: CELLS * CELLS }, () => ({ things: [], walls: [] })); w.kinds = new Map();
     for (const t of layout.things) w.add(t);
     return w;
@@ -31,7 +31,7 @@ export class World {
   }
   ground(x, z) { return heightAt(this.land.heights, x, z); }
   /** The height one stands at: the ground, or a bridge over it. */
-  floor(x, z) { return Math.max(this.ground(x, z), deckAt(this.land.bridges, x, z) ?? -99); }
+  floor(x, z) { return Math.max(this.ground(x, z), deckAt(this.land.bridges, x, z) ?? -99, deckAt(this.decks, x, z) ?? -99); }
   region(x, z) { return regionAt(x, z); }
   paintAt(x, z) { const i = clamp(Math.floor((x / WORLD + 0.5) * PAINT_SIZE), 0, PAINT_SIZE - 1), j = clamp(Math.floor((z / WORLD + 0.5) * PAINT_SIZE), 0, PAINT_SIZE - 1); return this.paint[j * PAINT_SIZE + i] / 255; }
   /** Moves someone `r` wide from `p` to (x, z), round what is in the way; gives where they end up. */
@@ -49,6 +49,9 @@ export class World {
   }
   /** Whether nothing stands within `r` of (x, z). */
   clear(x, z, r) { for (let j = cellOf(z - r); j <= cellOf(z + r); j++) for (let i = cellOf(x - r); i <= cellOf(x + r); i++) for (const w of this.cells[j * CELLS + i].walls) if (Math.hypot(w.x - x, w.z - z) < w.r + r) return false; return true; }
+
+  /** Whether (x, z) is inside something solid, or within `r` of it: exact, where `clear` goes by circles. */
+  solid(x, z, r = 0.3) { for (const w of this.cells[cellOf(z) * CELLS + cellOf(x)]?.walls ?? []) { const dx = x - w.x, dz = z - w.z; if (w.round) { if (Math.hypot(dx, dz) < w.r + r) return true; } else { const c = Math.cos(w.yaw), n = Math.sin(w.yaw); if (Math.abs(dx * c - dz * n) < w.w + r && Math.abs(dx * n + dz * c) < w.h + r) return true; } } return false; }
 
   // ———————————————————————————————————————————————— color coming back
   /** Sets how free region `id` is; the paint follows over some seconds. */

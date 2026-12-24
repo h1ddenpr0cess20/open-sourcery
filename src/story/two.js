@@ -75,7 +75,7 @@ export const TWO = [
       nix: What’d it take to sail tonight?
       halyard: The lamp lit, so they could see it coming. And someone to be standing on the pier when it did.
       halyard: The harbor board shut the lamp. They had nine hundred letters from concerned citizens. I’ve lived here all my life, and I don’t know a one of them.`),
-    beat('m.memo', 'Read what washed up on the quay', ['moat', 27, 16], { r: 7 }, `
+    beat('m.memo', 'Read what washed up on the quay', ['moat', 16, 10], { r: 6 }, `
       nix: Bottle. Bottle with a paper in it. That’s the most harbor thing that’s ever happened to me.
       !key memo
       bristle: “To the directors, in confidence. We have been looking over our shoulder at one another. While we did, somebody else has been quietly eating our lunch.”
@@ -86,7 +86,7 @@ export const TWO = [
       quant: I was made in a shed.
       patch: There’s more on the back. “If they ask why we want the sea closed, say it’s for the safety of the fish.”
       patch: That’s what I can’t forgive. There *are* reasons to go carefully. I could give you nine. And every time they use one of them for this, it’s worth a little less when it’s true.`),
-    beat('m.light', 'Light the lamp at the lighthouse', ['moat', 31, 27], { r: 8 }, `
+    beat('m.light', 'Light the lamp at the lighthouse', ['moat', 17, 28], { r: 7 }, `
       !music shadow
       * There’s a crowd round the lighthouse door. It’s a very green crowd. It rustles.
       !fight astroturf,astroturf,astroturf 17
@@ -96,7 +96,7 @@ export const TWO = [
       !sound found
       * It hasn’t been lit in two winters, and the first thing it does is smoke. Then the beam goes out over the harbor like an arm, and every ship in the harbor rings its bell.
       * The beam passes over the water beyond the wall. Something there turns over, in its sleep, and is a long time finishing.`),
-    beat('m.leviathan', 'Stand on the pier', ['moat', 30, 6], { r: 7 }, `
+    beat('m.leviathan', 'Stand on the pier', ['moat', 29, 6], { r: 6 }, `
       !music shadow
       !sound splash
       !shake
@@ -107,7 +107,7 @@ export const TWO = [
       nix: Patch, it’s *forty yards long*.
       patch: Things can be two things!
       !fight leviathan 18`),
-    beat('m.whale', 'Wait on the quay for the tide', ['moat', 27, 16], { r: 7, cast: { halyard: [3, 2] } }, `
+    beat('m.whale', 'Wait on the pier for the tide', ['moat', 31, 6], { r: 6, cast: { halyard: [2.6, 0.5] } }, `
       !music harbor
       !free moat
       !sound freed
