@@ -105,7 +105,7 @@ void main() {
   if (kind == 10) {
     // A pen line along a form: as wide to the eye whichever way it is turned.
     vec4 ahead = uView * vec4(N, 0.0); vec2 side = normalize(vec2(-ahead.y, ahead.x) + 1e-5);
-    float half_ = clamp(-view.z * 0.0016, 0.0035, 0.012) * size; view.xy += side * (aUv.x * 2.0 - 1.0) * half_; view.z += 0.008;
+    float half_ = clamp(-view.z * 0.0016, 0.0035, 0.012) * size * aMat.w / 255.0; view.xy += side * (aUv.x * 2.0 - 1.0) * half_; view.z += 0.008 * (aMat.w > 128.0 ? 1.0 : 0.35);
   }
   vN = N; vPage = (aMat.y > 6.5 && aMat.y < 7.5 ? aPos + vec3(aUv, 0.0) : aPos); vRest = aPos; vWorld = world; vView = view.xyz; vUv = uv; vCol = aCol; vMat = aMat; vMisc = iMisc; vTint = iTint;
   gl_Position = uProjection * view;

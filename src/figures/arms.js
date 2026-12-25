@@ -5,31 +5,22 @@
 import BAKED from '../bake/arms.js';
 import STAFF from '../bake/staves.js';
 import { Form, K } from '../paint/form.js';
-import { add, cross, mul, rgb, smooth, unit } from '../paint/math.js';
+import { add, cross, mul, rgb, unit } from '../paint/math.js';
 import { lay, unpack } from '../paint/unpack.js';
 
 const TAU = Math.PI * 2, sin = Math.sin, cos = Math.cos;
-const WOOD = '#7a5638', DARK = '#4e3524', GOLD = '#d2a03c', STEEL = '#8d99a6';
-/**
- * The stick itself: crooked by `bend`, from the ground to `top`, where it comes straight so that what it carries sits on the middle of it.
- * Gives back where its middle is at a height, and how thick it is there: whatever grows from it starts from that, and so is joined to it.
- */
-const stick = (f, { color = WOOD, bend = 0.018, top = 1.5, r = 0.022, wraps = true, knots = true } = {}) => {
-  const ease = (t) => 1 - smooth((t - 0.6) / 0.36), on = (y) => { const t = y / top, e = ease(t); return [sin(t * 5.1) * bend * e, y, (cos(t * 4.3) - 1) * bend * e]; }, thick = (y) => r * (1.14 - 0.26 * (y / top) + 0.08 * sin((y / top) * 21));
-  f.color(color, 0.08).kind(K.wood).tube(Array.from({ length: 19 }, (_, i) => on((i / 18) * top)), (t) => thick(t * top), { sides: 9 });
-  if (knots) for (const [t, a] of [[0.22, 0.6], [0.41, 3.4], [0.72, 1.9]]) { const q = on(t * top), k = thick(t * top); f.at([q[0] + sin(a) * k * 0.7, q[1], q[2] + cos(a) * k * 0.7], null, (w) => w.ball(k * 0.62, k * 0.9, k * 0.62, { fine: 7 })); }
-  // A grip of cord, wound close.
-  if (wraps) { f.color(DARK, 0.12).kind(K.wood); const n = 9, y0 = 0.84; f.tube(Array.from({ length: n * 8 + 1 }, (_, i) => { const y = y0 + (i / (n * 8)) * 0.22, c = on(y), a = (i / 8) * TAU, k = thick(y) * 1.04; return [c[0] + sin(a) * k, y, c[2] + cos(a) * k]; }), 0.0135, { sides: 5 }); }
-  return { on, thick };
+const WOOD = '#7a5638';
+/** A shoot of wood through `points`, `r0` thick where it starts and `r1` at its end, a little swollen at each joint. */
+const shoot = (f, points, r0, r1, sides = 8) => f.tube(curve(points, 7), (t) => { const j = t * (points.length - 1); return (r0 + (r1 - r0) * t ** 0.85) * (1 + 0.10 * Math.exp(-(((j - Math.round(j)) / 0.13) ** 2)) * (Math.round(j) > 0 ? 1 : 0)); }, { sides });
+/** A smooth way through `points`, `n` steps to each. */
+const curve = (p, n) => { const out = []; for (let i = 0; i < p.length - 1; i++) { const [a, b, c, d] = [p[Math.max(0, i - 1)], p[i], p[i + 1], p[Math.min(p.length - 1, i + 2)]]; for (let k = 0; k < n; k++) { const t = k / n; out.push([0, 1, 2].map((q) => 0.5 * (2 * b[q] + (c[q] - a[q]) * t + (2 * a[q] - 5 * b[q] + 4 * c[q] - d[q]) * t * t + (3 * b[q] - a[q] - 3 * c[q] + d[q]) * t ** 3))); } } out.push(p.at(-1)); return out; };
+/** A leaf that grows out of the middle of the wood at `at`: a stalk first, along `way`, and then the blade, `l` long, its face turned toward `to`. */
+const leaf = (f, at, way, to, l, color) => {
+  const w = unit(way), n0 = unit(to), side = unit(cross(n0, w)), n = cross(w, side), stalk = l * 0.34, foot = add(at, mul(w, stalk * 0.92));
+  const pt = (v, u) => { const wide = l * 0.27 * sin(Math.PI * v ** 0.72) ** 0.9 * (1 - 0.25 * v); return add(foot, add(add(mul(w, v * l), mul(side, wide * u)), mul(n, l * (0.10 * Math.abs(u) * sin(Math.PI * v) - 0.22 * v * v)))); };
+  f.color(rgb(color).map((c) => c * 0.72)).kind(K.wood).tube([at, add(at, mul(w, stalk * 0.5)), ...[0, 0.25, 0.5, 0.75, 0.96].map((v) => pt(v, 0))], (t) => 0.0042 - 0.0030 * t, { sides: 5 });
+  f.color(color, 0.08).kind(K.cloth).sheet((u, v) => pt(v, (u - 0.5) * 2), 6, 10);
 };
-/** A branch from the stick `S` at height `y` out through `points`, `r` thick where it leaves. */
-const branch = (f, S, y, points, r, sides = 7) => f.tube([S.on(y), ...points], (t) => r * (1 - 0.72 * t), { sides });
-/** A leaf growing from `at` along `way`, `l` long: a blade with a rib to it and a stalk. */
-const leaf = (f, at, way, l, color, { wide = 0.42, curl = 0.25 } = {}) => {
-  const w = unit(way), side = unit(cross(Math.abs(w[1]) > 0.94 ? [1, 0, 0] : [0, 1, 0], w)), up = cross(w, side), pt = (v, u) => { const k = sin(Math.PI * Math.min(1, v * 1.02) ** 0.8) * l * wide * 0.5 * u, d = curl * l * (v * v * -0.6) + Math.abs(k * u) * 0.35; return add(at, add(add(mul(w, v * l), mul(side, k)), mul(up, d))); };
-  f.color(color, 0.1).kind(K.cloth).give(0.12).sheet((u, v) => pt(v, (u - 0.5) * 2), 4, 6); f.color(shadeOf(color)).kind(K.wood).tube([0, 0.3, 0.6, 0.92].map((v) => pt(v, 0)), (t) => l * 0.028 * (1 - 0.7 * t), { sides: 4 }); f.give(0);
-};
-const shadeOf = (c) => rgb(c).map((v) => v * 0.62);
 const LEAF = ['#7fa24a', '#93b155', '#688f42'];
 /** madness-engine's staff, as each is made: `of` a wood or a metal, what is on `top` ('orb', 'egg', a gem, or nothing), and which `seed` its roots grew from. */
 export const STAVES = {
@@ -49,10 +40,15 @@ export function staffMesh(name) {
 const TWIG = {
   /** Cut from a hedge this morning, and still growing. */
   twig: (f) => {
-    const S = stick(f, { bend: 0.028, top: 1.46, r: 0.021, wraps: false }); f.color(WOOD, 0.08).kind(K.wood);
-    const A = [[0.055, 1.31, 0.012], [0.105, 1.43, 0.03], [0.125, 1.55, 0.045]], B = [[-0.03, 1.53, 0], [-0.065, 1.62, 0.012], [-0.055, 1.72, 0.02]], C = [[-0.045, 1.24, 0.03], [-0.085, 1.30, 0.05]];
-    branch(f, S, 1.20, A, 0.017); branch(f, S, 1.43, B, 0.017); branch(f, S, 1.13, C, 0.011, 5);
-    for (const [at, way, l, c] of [[A[2], [0.35, 1, 0.2], 0.105, 0], [A[1], [1, 0.45, 0.3], 0.095, 1], [A[0], [0.8, 0.2, 0.9], 0.08, 2], [A[2], [-0.7, 0.7, 0.4], 0.085, 2], [B[2], [0.15, 1, 0.1], 0.11, 1], [B[1], [-1, 0.5, 0.2], 0.095, 0], [B[2], [0.9, 0.55, 0.3], 0.09, 2], [B[0], [0.5, 0.6, -0.8], 0.08, 0], [C[1], [-0.8, 0.8, 0.5], 0.085, 1]]) leaf(f, at, way, l, LEAF[c]);
+    const stem = [[0, 0, 0], [0.012, 0.24, 0.004], [-0.008, 0.52, -0.004], [0.004, 0.80, 0.002], [0.002, 1.02, 0], [0.012, 1.20, 0.006], [-0.006, 1.38, 0.012], [-0.040, 1.54, 0.010], [-0.046, 1.70, 0.022]];
+    const A = [[0.011, 1.17, 0.005], [0.052, 1.28, 0.014], [0.098, 1.39, 0.034], [0.112, 1.53, 0.048]], C = [[0.004, 1.06, 0.001], [-0.036, 1.16, 0.030], [-0.066, 1.27, 0.044]];
+    f.color(WOOD, 0.08).kind(K.wood); shoot(f, stem, 0.0235, 0.0050, 10); shoot(f, A, 0.0135, 0.0042); shoot(f, C, 0.0095, 0.0036, 7);
+    // Where it was cut, and where other shoots were.
+    f.color('#d9b98a', 0.04).at([0, 0.002, 0], null, (w) => w.ball(0.0215, 0.004, 0.0215, { fine: 8 })); f.color(WOOD, 0.1); for (const [x, y, z, k] of [[0.026, 0.33, 0.010, 1], [-0.022, 0.62, 0.010, 0.9], [0.016, 0.94, -0.014, 0.8]]) f.tube([[x * 0.2, y - 0.008, z * 0.2], [x * 1.05, y + 0.010, z * 1.05]], [0.013 * k, 0.0075 * k], { sides: 7 });
+    for (const [at, way, to, l, c] of [
+      [stem[8], [-0.15, 1, 0.12], [0.3, 0.1, 1], 0.125, 1], [stem[8], [0.85, 0.62, 0.25], [-0.3, 0.5, 1], 0.105, 0], [stem[7], [-1, 0.55, 0.25], [0.2, 0.7, 0.9], 0.115, 0], [stem[7], [0.45, 0.6, -0.9], [0.7, 0.8, 0.5], 0.10, 2], [stem[6], [-0.7, 0.5, 0.8], [-0.3, 0.9, 0.3], 0.095, 2],
+      [A[3], [0.25, 1, 0.1], [-0.3, 0.1, 1], 0.12, 0], [A[3], [1, 0.42, 0.1], [-0.1, 0.8, 0.8], 0.105, 1], [A[2], [-0.5, 0.75, 0.75], [0.5, 0.5, 0.7], 0.095, 2], [A[2], [0.85, 0.25, -0.55], [0.2, 0.9, 0.5], 0.10, 0], [A[1], [0.75, 0.15, 0.7], [0.1, 0.9, 0.4], 0.09, 2],
+      [C[2], [-0.35, 1, 0.25], [0.6, 0.1, 0.9], 0.105, 1], [C[2], [-0.95, 0.35, 0.4], [0.2, 0.8, 0.7], 0.09, 0], [C[1], [-0.6, 0.35, -0.75], [-0.4, 0.9, 0.2], 0.08, 2]]) leaf(f, at, way, to, l, LEAF[c]);
   },
 };
 export const twigForm = () => { const f = new Form(31); TWIG.twig(f); return f; };
@@ -63,7 +59,7 @@ const cache = new Map();
 export function arm(renderer, name, item = null) {
   let made = cache.get(name);
   if (!made) {
-    if (name === 'twig') { const form = twigForm(); made = { points: form.P, mesh: renderer.mesh(form.done(), { outline: false }), grip: { bottom: 0.80, top: 1.10 }, radius: 0.022, tip: 1.62, staff: true }; }
+    if (name === 'twig') { const form = twigForm(); made = { points: form.P, mesh: renderer.mesh(form.done(), { outline: false }), grip: { bottom: 0.80, top: 1.10 }, radius: 0.022, tip: 1.70, staff: true }; }
     else if (STAVES[name]) { const raw = staffMesh(name); made = { points: raw.position, mesh: renderer.mesh(lay(raw), { outline: false }), grip: { bottom: 0.80, top: 1.10 }, radius: 0.0194, tip: 1.72, staff: true }; }
     else { const p = BAKED[name]; if (!p) throw new Error(`no arm is called ${name}`); const raw = unpack(p); made = { points: raw.position, mesh: renderer.mesh(lay(raw), { outline: false }), grip: p.grip, radius: 0.016, tip: p.hi[1], two: Boolean(p.grip) && p.grip.top - p.grip.bottom > 0.22 }; }
     cache.set(name, made);

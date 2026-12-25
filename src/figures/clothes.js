@@ -20,7 +20,8 @@ function sew(f, from = null, toward = null) {
     const sum = new Map(); let all = 0;
     for (const [d, v] of best) { const w = 1 / (d + 2e-4); for (let k = 0; k < 4; k++) { const q = (weight[v * 4 + k] / 255) * w; if (q) { sum.set(bone[v * 4 + k], (sum.get(bone[v * 4 + k]) ?? 0) + q); all += q; } } }
     for (const [k, v] of sum) sum.set(k, v / all);
-    const t = toward?.([x, y, z]);
+    // (Sleeves go with his arms and with nothing else.)
+    const t = f.sleeves && i >= f.sleeves[0] && i < f.sleeves[1] ? null : toward?.([x, y, z]);
     if (t) { for (const [k, v] of sum) sum.set(k, v * (1 - t[1])); sum.set(t[0], (sum.get(t[0]) ?? 0) + t[1]); }
     const top = [...sum].sort((a, b) => b[1] - a[1]).slice(0, 4), total = top.reduce((s, [, w]) => s + w, 0);
     for (let k = 0; k < 4; k++) { f.B[i * 4 + k] = top[k]?.[0] ?? 0; f.W[i * 4 + k] = (top[k]?.[1] ?? 0) / total; }
@@ -186,7 +187,9 @@ const PIECES = {
   shawl(f, { name = 'cloth' } = {}) { slot(f, name).lathe([[0.292, 1.155], [0.284, 1.24], [0.262, 1.33], [0.212, 1.395], [0.135, 1.448], [0.092, 1.476]], 26, { deep: 0.74, wave: (a, t) => 1 + 0.06 * (1 - t) * Math.sin(a * 6) }); slot(f, 'trim').lathe([[0.297, 1.128], [0.293, 1.168]], 26, { deep: 0.74, wave: (a) => 1 + 0.062 * Math.sin(a * 6) }); fit(f, 0.034); return sew(f, (s) => s === 1 || s === 0, () => [B('chest'), 0.5]); },
   /** Beads and stones on a cord, a big one in the middle. */
   pendant(f, { big = 0.028 } = {}) { slot(f, 'leather', K.wood).bone(B('chest')); f.tube([[-0.07, 1.44, 0.055], [-0.055, 1.35, 0.128], [0, 1.275, 0.165], [0.055, 1.35, 0.128], [0.07, 1.44, 0.055]], 0.006, { sides: 4 }); slot(f, 'gem', K.gem).at([0, 1.255, 0.170], [0, 0, 0.785], (q) => q.box(big * 1.4, big * 1.4, big, { foot: false, wob: 0.15 })); for (const m of [-1, 1]) f.at([m * 0.035, 1.312, 0.150], null, (q) => q.ball(0.012, 0.014, 0.012, { fine: 6 })); return f; },
-  satchel(f) { slot(f, 'leather', K.wood).tube([[0.13, 1.40, 0.03], [0.04, 1.28, 0.150], [-0.09, 1.10, 0.140], [-0.172, 0.95, 0.03]], 0.012, { sides: 5, flat: 0.6 }); const bag = f.count; f.at([-0.215, 0.88, 0.0], [0, 0.1, 0.08], (q) => { q.box(0.075, 0.17, 0.20, { foot: false, wob: 0.06 }); slot(q, 'trim', K.wood).box(0.085, 0.05, 0.205, { foot: false, wob: 0.06 }); }); return hang(sew(f, (s) => s === 1 || s === 2, () => [B('hips'), 0.55]), { from: bag, whole: true }); },
+  satchel(f) { slot(f, 'leather', K.wood).tube([[0.13, 1.40, 0.03], [0.04, 1.28, 0.150], [-0.09, 1.10, 0.140], [-0.172, 0.95, 0.03]], 0.012, { sides: 5, flat: 0.6 }); const bag = f.count; f.at([-0.215, 0.88, 0.0], [0, 0.1, 0.08], (q) => { q.box(0.075, 0.17, 0.20, { foot: false, wob: 0.06 }); slot(q, 'trim', K.wood).box(0.085, 0.05, 0.205, { foot: false, wob: 0.06 }); }); hang(sew(f, (s) => s === 1 || s === 2, () => [B('hips'), 0.55]), { from: bag, whole: true });
+    // (Where the bag is, for what he holds to go round.)
+    const v = (f.count - 1) * 4; f.bag = { on: [0, 1, 2, 3].map((k) => [f.B[v + k], f.W[v + k]]).filter(([, w]) => w > 0), a: [-0.215, 0.88, -0.045], b: [-0.215, 0.88, 0.045], r: 0.085 }; return f; },
   pads(f) { slot(f, 'leather', K.wood); for (const [S, m] of [['L', 1], ['R', -1]]) { f.bone(B(`arm${S}`)).at([0.18 * m, 1.372, -0.016], [0, 0, -0.35 * m], (q) => q.ball(0.080, 0.062, 0.086, { fine: 10, from: -0.2 })); f.bone(B(`fore${S}`)).tube([[0.226 * m, 1.05, -0.016], [0.2355 * m, 0.905, 0.010]], [0.044, 0.047], { sides: 8, cap: false }); f.bone(B(`shin${S}`)).tube([[0.086 * m, 0.40, 0.0], [0.095 * m, 0.10, -0.022]], [0.083, 0.076], { sides: 9, cap: false }); } return f; },
   glasses(f) { f.slot(slotOf('metal')).kind(K.metal).bone(B('head')); for (const m of [-1, 1]) { const ring = Array.from({ length: 13 }, (_, i) => { const a = (i / 12) * TAU; return [m * 0.044 + Math.cos(a) * 0.029, 1.632 + Math.sin(a) * 0.026, 0.158 - 0.012 * Math.abs(m * 0.044 + Math.cos(a) * 0.029) * 14 * 0.6]; }); f.tube(ring, 0.0042, { sides: 5, cap: false }); f.tube([[m * 0.072, 1.638, 0.148], [m * 0.108, 1.640, 0.045]], 0.0036, { sides: 4 }); } f.tube([[-0.016, 1.634, 0.159], [0.016, 1.634, 0.159]], 0.0036, { sides: 4 }); return f; },
   /** A roll of red tape that has got out of hand, or bandages. */
@@ -199,7 +202,7 @@ const cache = new Map();
 /** The mesh of piece `name` made as `options` say (made once). */
 export function piece(renderer, name, options = {}) {
   const key = name + JSON.stringify(options);
-  if (!cache.has(key)) { const f = pieceForm(name, options), mesh = renderer.mesh(f.done(), { outline: true }); mesh.shape = { P: f.P, B: f.B, W: f.W, I: f.I, covers: ['robe', 'skirt', 'suit', 'vest', 'plate', 'shawl', 'apron'].includes(name) }; mesh.skirted = name === 'robe' || name === 'skirt'; mesh.cape = name === 'cape'; mesh.hangs = f.B.some((b) => b >= FIRST); cache.set(key, mesh); }
+  if (!cache.has(key)) { const f = pieceForm(name, options), mesh = renderer.mesh(f.done(), { outline: true }); mesh.shape = { P: f.P, B: f.B, W: f.W, I: f.I, bag: f.bag, covers: ['robe', 'skirt', 'suit', 'vest', 'plate', 'shawl', 'apron'].includes(name) }; mesh.skirted = name === 'robe' || name === 'skirt'; mesh.cape = name === 'cape'; mesh.hangs = f.B.some((b) => b >= FIRST); cache.set(key, mesh); }
   return cache.get(key);
 }
 /** `['robe', { hem: 0.2 }]` or `'belt'`, for each piece worn. */

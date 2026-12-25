@@ -6,6 +6,8 @@
 import { add, cross, dot, mul, sub, unit } from '../paint/math.js';
 
 const LOW = 0, STEP = 0.07, ROWS = 36, SIDES = 16, TAU = Math.PI * 2, HIPS = 1.02, NECK = 1.47;
+/** What of him goes with which bone, by height at rest. They overlap: where he bends, his clothes go with both. */
+const FRAMES = [['hips', -9, 1.06], ['spine', 0.93, 1.26], ['chest', 1.06, NECK], ['head', NECK - 0.03, 9]];
 const len = (v) => Math.hypot(v[0], v[1], v[2]);
 /** How far out he comes, clothes and all but his arms and legs, at each height and on each side, as he stands at rest. `shapes`: [{ P, B, W, I }], `limb(bone)` whether a bone is an arm's or a leg's. */
 export function shellOf(shapes, limb) {
@@ -52,26 +54,31 @@ export function rowsOf(P, most = 22) {
   return rows.map(([a, b, c, d], i) => (a > 8 ? null : { y: lo + ((hi - lo) * i) / n, x: (a + b) / 2, z: (c + d) / 2, r: Math.max(b - a, d - c) / 2 })).filter(Boolean);
 }
 
-/** Clears one figure: `k` its skeleton (computed), `shell` shellOf's, `chains` for each side the bones that go with its arm, forearm and hand; `drape` how the skirt hangs that hides his legs, if one does (drape.js). */
+/** Clears one figure: `k` its skeleton (computed), `shell` shellOf's, `chains` for each side the bones that go with its arm, forearm and hand; `drape` how what hangs from his waist does, if anything (drape.js), and `robed` whether it hides his legs. */
 export class Clear {
-  constructor(k, bones, drape) {
-    this.k = k; this.drape = drape; this.robed = Boolean(drape); const i = (n) => k.index.get(n), kids = (n) => { const out = new Set([i(n)]); bones.forEach(([b, up], j) => { if (up && out.has(i(up))) out.add(j); }); return [...out].map((b) => b * 12); };
+  constructor(k, bones, drape, robed = Boolean(drape)) {
+    this.k = k; this.drape = drape; this.robed = robed; const i = (n) => k.index.get(n), kids = (n) => { const out = new Set([i(n)]); bones.forEach(([b, up], j) => { if (up && out.has(i(up))) out.add(j); }); return [...out].map((b) => b * 12); };
     this.arm = Object.fromEntries(['L', 'R'].map((S) => [S, { arm: kids(`arm${S}`), fore: kids(`fore${S}`), hand: kids(`hand${S}`), s: [i(`arm${S}`) * 12, k.pivots[i(`arm${S}`)]], e: [i(`fore${S}`) * 12, k.pivots[i(`fore${S}`)]], w: [i(`hand${S}`) * 12, k.pivots[i(`hand${S}`)]] }]));
     this.kept = { L: new Float32Array(this.arm.L.arm.length * 12), R: new Float32Array(this.arm.R.arm.length * 12) }; this.off = { L: {}, R: {} };
-    this.frames = ['hips', 'chest', 'head'].map((n) => i(n) * 12); this.legs = ['L', 'R'].flatMap((S) => [[`thigh${S}`, `shin${S}`], [`shin${S}`, `foot${S}`]]).map(([a, b]) => [i(a) * 12, k.pivots[i(a)], i(b) * 12, k.pivots[i(b)]]);
+    this.frames = FRAMES.map(([n]) => i(n) * 12); this.legs = ['L', 'R'].flatMap((S) => [[`thigh${S}`, `shin${S}`], [`shin${S}`, `foot${S}`]]).map(([a, b]) => [i(a) * 12, k.pivots[i(a)], i(b) * 12, k.pivots[i(b)]]);
   }
-  begin(shell) {
-    this.shell = shell; const M = this.k.matrices; this.back = this.frames.map((o) => { const q = 1 / (M[o] ** 2 + M[o + 4] ** 2 + M[o + 8] ** 2); return { o, q }; }); this.limbs = this.legs.map(([a, p, b, q]) => [put(M, a, p), put(M, b, q)]);
+  /** `more`: what else is in the way, each [from, to, how thick]. */
+  begin(shell, more = []) {
+    this.shell = shell; this.more = more; const M = this.k.matrices; this.back = this.frames.map((o) => { const q = 1 / (M[o] ** 2 + M[o + 4] ** 2 + M[o + 8] ** 2); return { o, q }; }); this.limbs = this.legs.map(([a, p, b, q]) => [put(M, a, p), put(M, b, q)]);
   }
   /** Point `p` in the space of frame `j` at rest. */
   local(j, p) { const M = this.k.matrices, { o, q } = this.back[j], x = p[0] - M[o + 3], y = p[1] - M[o + 7], z = p[2] - M[o + 11]; return [(M[o] * x + M[o + 4] * y + M[o + 8] * z) * q, (M[o + 1] * x + M[o + 5] * y + M[o + 9] * z) * q, (M[o + 2] * x + M[o + 6] * y + M[o + 10] * z) * q]; }
-  /** How far, and which way, `p` must go to be `m` clear of him: a move, or null. */
-  out(p, m, legs = true) {
-    let j = 2, q = this.local(2, p); if (q[1] < NECK) { j = 1; q = this.local(1, p); if (q[1] < HIPS) { j = 0; q = this.local(0, p); if (q[1] > HIPS) q[1] = HIPS; } else if (q[1] > NECK) q[1] = NECK; }
-    let best = null, far = 1e-4; const r = Math.hypot(q[0], q[2]), R = reach(this.shell, q[1], Math.atan2(q[0], q[2])), skirt = this.robed && j === 0 && q[1] < 0.95, d = R > 0.01 && !skirt ? R + m - r : 0;
-    if (d > far) { const M = this.k.matrices, o = this.back[j].o, c = r < 1e-4 ? [0, 0, 1] : [q[0] / r, 0, q[2] / r]; far = d; best = mul(unit([M[o] * c[0] + M[o + 2] * c[2], M[o + 4] * c[0] + M[o + 6] * c[2], M[o + 8] * c[0] + M[o + 10] * c[2]]), d); }
-    if (skirt) { const v = this.drape.push(p, m + 0.012); if (v) { far = len(v); best = v; } }
-    if (legs) { const w = this.robed ? 0.115 : 0.088; for (const [a, b] of this.limbs) { const e = sub(b, a), t = Math.max(0, Math.min(1, dot(sub(p, a), e) / dot(e, e))), c = sub(p, add(a, mul(e, t))), l = len(c), g = w * (1 - 0.18 * t) + m - l; if (g > far) { far = g; best = mul(l < 1e-4 ? [0, 0, 1] : c, g / Math.max(l, 1e-4)); } } }
+  /** How far, and which way, `p` must go to be `m` clear of him, and of `arms`: a move, or null. */
+  out(p, m, legs = true, arms = null) {
+    let best = null, far = 1e-4, skirt = false;
+    for (let j = 0; j < FRAMES.length; j++) {
+      const q = this.local(j, p); if (q[1] < FRAMES[j][1] || q[1] > FRAMES[j][2]) continue; if (this.drape && j === 0 && q[1] < 0.95 && (this.robed || q[1] > 0.60)) { skirt = true; if (this.robed) continue; }
+      const r = Math.hypot(q[0], q[2]), R = reach(this.shell, q[1], Math.atan2(q[0], q[2])), d = R > 0.01 ? R + m - r : 0; if (d <= far) continue;
+      const M = this.k.matrices, o = this.back[j].o, c = r < 1e-4 ? [0, 0, 1] : [q[0] / r, 0, q[2] / r]; far = d; best = mul(unit([M[o] * c[0] + M[o + 2] * c[2], M[o + 4] * c[0] + M[o + 6] * c[2], M[o + 8] * c[0] + M[o + 10] * c[2]]), d);
+    }
+    if (skirt) { const v = this.drape.push(p, m + (this.robed ? 0.018 : 0.06)); if (v) { far = len(v); best = v; } }
+    const past = (a, b, w, thin) => { const e = sub(b, a), t = Math.max(0, Math.min(1, dot(sub(p, a), e) / (dot(e, e) || 1))), c = sub(p, add(a, mul(e, t))), l = len(c), g = w * (1 - thin * t) + m - l; if (g > far) { far = g; best = mul(l < 1e-4 ? [0, 0, 1] : c, g / Math.max(l, 1e-4)); } };
+    if (legs) for (const [a, b] of this.limbs) past(a, b, this.robed ? 0.115 : 0.088, 0.18); for (const [a, b, w] of this.more) past(a, b, w, 0); if (arms) for (const [a, b, w] of arms) past(a, b, w, 0);
     return best;
   }
   at(S, n) { const [o, p] = this.arm[S][n]; return put(this.k.matrices, o, p); }
@@ -84,7 +91,7 @@ export class Clear {
    */
   settle(S, fist, thing, dt, again = true) {
     const w0 = this.at(S, 'w'), e0 = this.at(S, 'e'), up = (H) => unit([H[1], H[5], H[9]]), y0 = thing ? up(thing.at()) : null, o = this.off[S]; let H = null;
-    if (again || !o.to || Boolean(o.to[2]) !== Boolean(thing)) { this.keep(S); this.free(S, fist); if (thing) { H = thing.at(); this.hold(S, H, thing.rows, thing.y, thing.stiff); } o.to = [sub(this.at(S, 'w'), w0), sub(this.at(S, 'e'), e0), thing ? sub(up(H), y0) : null]; this.putBack(S); }
+    if (again || !o.to || Boolean(o.to[2]) !== Boolean(thing)) { this.keep(S); this.free(S, fist); if (thing) { H = thing.at(); this.hold(S, H, thing.rows, thing.y, thing.stiff, thing.both); } o.to = [sub(this.at(S, 'w'), w0), sub(this.at(S, 'e'), e0), thing ? sub(up(H), y0) : null]; this.putBack(S); }
     const go = (n, to) => { const k = dt > 0 && o[n] ? 1 - Math.exp(-dt * 16) : 1; o[n] = o[n] ? o[n].map((v, i) => v + (to[i] - v) * k) : to; return o[n]; };
     const w = add(w0, go('w', o.to[0])), e = add(e0, go('e', o.to[1])), y = thing ? add(y0, go('y', o.to[2])) : null; if (!thing) o.y = null;
     if (len(o.w) > 1e-3 || len(o.e) > 1e-3) this.bend(S, w, e); if (!thing) return null;
@@ -106,14 +113,14 @@ export class Clear {
     }
   }
   /** What hand `S` holds, out of him. `H` is where it is (3×4), `rows` what it is, `y` how far up it he holds it; `stiff` keeps it at the angle it is at. Changes H, and takes the arm and fist along. */
-  hold(S, H, rows, y, stiff) {
-    const M = this.k.matrices; let any = false;
+  hold(S, H, rows, y, stiff, both = false) {
+    const M = this.k.matrices, O = S === 'L' ? 'R' : 'L', oe = this.at(O, 'e'), w0 = this.robed ? 0.085 : 0.06, arms = [[this.at(O, 's'), oe, w0], ...(both ? [] : [[oe, this.at(O, 'w'), w0]])]; let any = false;
     // (First by moving it and turning it both; then, his arm having got as near as it could, by turning it only.)
     for (let round = 0; round < 3; round++) {
       const G0 = put(H, 0, [0, y, 0]), was = H.slice(); let moved = false;
       for (let i = 0; i < (round ? 10 : 24); i++) {
         let far = 0.003, go = null, from = null, lever = 0; const G = put(H, 0, [0, y, 0]);
-        for (const q of rows) { const s = q.y - y; if (Math.abs(s) < 0.07) continue; const p = put(H, 0, [q.x, q.y, q.z]), v = !stiff && p[1] < 0.03 ? [0, 0.04 - p[1], 0] : this.out(p, q.r + 0.018); if (v && len(v) > far) { far = len(v); go = v; from = p; lever = Math.abs(s); } }
+        for (const q of rows) { const s = q.y - y; if (Math.abs(s) < 0.07) continue; const p = put(H, 0, [q.x, q.y, q.z]), v = !stiff && p[1] < 0.03 ? [0, 0.04 - p[1], 0] : this.out(p, q.r + 0.018, true, arms); if (v && len(v) > far) { far = len(v); go = v; from = p; lever = Math.abs(s); } }
         if (!go) break; moved = true;
         if (!round && (stiff || lever < 0.2 || i % 4 === 3)) { if (stiff) go[1] = 0; for (let r = 0; r < 3; r++) H[r * 4 + 3] += go[r] * 1.02; } else swing(H, 0, between(sub(from, G), sub(add(from, go), G)), G);
       }
@@ -129,17 +136,19 @@ export class Clear {
    * Brings hand `S` to what the other holds: `H` where that is, `make` the hand's place on a thing it holds at that thing's foot, `y` how far up to
    * take it (as far as `most`, if he cannot reach), `s` its scale, `amount` how much of the way.
    */
-  join(S, H, make, y, most, s, amount, dt) {
+  join(S, H, make, y, most, s, amount, dt, rows = []) {
     const M = this.k.matrices, a = this.arm[S], [ho, hp] = a.w, shoulder = this.at(S, 's'), rest = [a.s[1], a.e[1], hp], la = len(sub(rest[1], rest[0])), lb = len(sub(hp, rest[1])), side = S === 'L' ? 1 : -1, ahead = unit(sub(hp, rest[1])); let best = null, least = Infinity;
     // (His other forearm, for this one not to go through.)
     const O = S === 'L' ? 'R' : 'L', oe = this.at(O, 'e'), ow = this.at(O, 'w'), others = [0.15, 0.45, 0.75, 1].map((t) => add(mul(oe, 1 - t), mul(ow, t)));
-    const T = [0, 1, 2].flatMap((r) => [H[r * 4] / s, H[r * 4 + 1] / s, H[r * 4 + 2] / s, H[r * 4 + 3]]), hints = [[0.12, -0.16, -0.02], [0.24, -0.04, 0.06], [0.22, 0.10, 0.08]].map((h) => add(shoulder, [h[0] * side, h[1], h[2]]));
+    // (And what they hold, away from the hand.)
+    const thing = rows.map((q) => ({ p: put(H, 0, [q.x, q.y, q.z]), y: q.y, r: q.r * s + 0.05 }));
+    const T = [0, 1, 2].flatMap((r) => [H[r * 4] / s, H[r * 4 + 1] / s, H[r * 4 + 2] / s, H[r * 4 + 3]]), hints = [[0.12, -0.16, -0.02], [0.24, -0.04, 0.06], [0.22, 0.10, 0.08], [0.04, -0.20, 0.16]].map((h) => add(shoulder, [h[0] * side, h[1], h[2]]));
     const place = (f, v) => { const c = Math.cos(f), n = Math.sin(f); return joined([0, 1, 2].flatMap((r) => [T[r * 4] * c - T[r * 4 + 2] * n, T[r * 4 + 1], T[r * 4] * n + T[r * 4 + 2] * c, T[r * 4 + 3] + T[r * 4 + 1] * v * s]), make); };
     for (let v = y; v <= Math.max(y, most) + 1e-6; v += 0.09) for (let i = 0; i < 12; i++) {
       const f = (i / 12) * TAU, G = place(f, v), w = put(G, 0, hp), d = len(sub(w, shoulder)), g = [0, 1, 2].map((r) => G[r * 4] * ahead[0] + G[r * 4 + 1] * ahead[1] + G[r * 4 + 2] * ahead[2]), far = Math.max(0, d - (la + lb) * 0.97) * 30 + (v - y) * 1.2 + (this.roll === undefined ? 0 : 0.35 * (1 - Math.cos(f - this.roll)) + 1.5 * Math.abs(v - this.high)); if (far > least) continue;
       for (let q = 0; q < hints.length; q++) {
         const e = elbow(shoulder, w, la, lb, hints[q]); let cost = far + 1 - dot(g, unit(sub(w, e))) + (q === this.bent ? 0 : 0.15); if (cost > least) continue;
-        for (const [p, m] of [[mul(add(e, w), 0.5), 0.045], [w, 0.04], [add(mul(e, 0.8), mul(w, 0.2)), 0.045]]) { const o = this.out(p, m); if (o) cost += len(o) * 9; } if (cost > least) continue; for (const t of [0.1, 0.4, 0.7, 0.95]) { const p = add(mul(e, 1 - t), mul(w, t)); for (const o of others) { const l = len(sub(p, o)); if (l < 0.085) cost += (0.085 - l) * 9; } } if (cost < least) { least = cost; best = { f, v, q }; }
+        for (const [p, m] of [[mul(add(e, w), 0.5), 0.045], [w, 0.04], [add(mul(e, 0.8), mul(w, 0.2)), 0.045]]) { const o = this.out(p, m); if (o) cost += len(o) * 9; } if (cost > least) continue; for (const t of [0.1, 0.4, 0.7, 0.95]) { const p = add(mul(e, 1 - t), mul(w, t)); for (const o of others) { const l = len(sub(p, o)); if (l < 0.085) cost += (0.085 - l) * 9; } } if (cost > least) continue; for (const [a, b, t] of [[shoulder, e, 0.35], [shoulder, e, 0.65], [shoulder, e, 0.95], [e, w, 0.35]]) { const p = add(mul(a, 1 - t), mul(b, t)); let deep = 0; for (const o of thing) if (Math.abs(o.y - v) > 0.14) deep = Math.max(deep, o.r - len(sub(p, o.p))); cost += deep * 7; } if (cost < least) { least = cost; best = { f, v, q }; }
       }
     }
     // (If there is no good way to, he lets go, and that arm goes out to the side.)
