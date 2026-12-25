@@ -28,14 +28,14 @@ export const CHAPTERS = [...ONE, ...TWO, ...THREE], BEATS = CHAPTERS.flatMap((c)
 const TITLE = { a: null, eye: [0, 0, 0] };
 const NTH = new Map(BEATS.map((b, i) => [b.id, i]));
 /** How things are set until somebody sets them. */
-export const SET = { text: 0, sigils: 0, music: 0.7, sound: 0.8, quality: 0, look: 1, shake: 1 };
+export const SET = { text: 0, sigils: 0, music: 0.7, sound: 0.8, quality: 0, look: 1, shake: 1, rumble: 1, flip: 0, pads: {} };
 
 export class Game {
   static async start(canvas, root, tell = async () => {}) {
     const g = new Game(); g.canvas = canvas; g.settings = { ...SET, ...(settings() ?? {}) }; g.scene = 'loading'; g.tasks = []; g.hold = 1; g.veil = 0; g.shake = 0; g.clock = 0; g.drained = 0; g.pace = { t: 0, n: 0, q: 0.85, sure: 0 }; g.state = null;
-    g.renderer = createRenderer(canvas); g.size(); loadFigures(g.renderer); await tell(0.1); g.audio = new Audio(); g.audio.volume = { music: g.settings.music, sound: g.settings.sound }; g.input = new Input(canvas); g.ui = new UI(root, g); g.faces = new Faces(g); g.hud = new Hud(g); await tell(0.2);
+    g.renderer = createRenderer(canvas); g.size(); loadFigures(g.renderer); await tell(0.1); g.audio = new Audio(); g.audio.volume = { music: g.settings.music, sound: g.settings.sound }; g.input = new Input(canvas, () => g.settings); g.ui = new UI(root, g); g.faces = new Faces(g); g.hud = new Hud(g); await tell(0.2);
     g.world = await World.make(g.renderer, {}, (v) => tell(0.2 + v * 0.75)); g.stage = new Stage({ renderer: g.renderer, world: g.world, hud: g.hud, sound: (n, a) => g.sound(n, a) }); g.state = load() ?? newGame(); g.field = new Field(g); g.director = new Director(g); await tell(1);
-    g.input.press = (a, again) => g.press(a, again); g.input.tap = (x, y) => g.tapped(x, y); addEventListener('resize', () => g.size()); for (const e of ['pointerdown', 'keydown']) addEventListener(e, () => g.audio.start(), { capture: true }); addEventListener('visibilitychange', () => { if (document.hidden && g.playing) g.save(true); }); return g;
+    g.input.press = (a, again) => { if (g.input.mode === 'pad') g.audio.start(); g.press(a, again); }; g.input.changed = () => g.ui.told(); g.input.lost = () => g.unplugged(); g.stage.fx.felt = (v) => g.input.rumble(v); g.input.tap = (x, y) => g.tapped(x, y); addEventListener('resize', () => g.size()); for (const e of ['pointerdown', 'keydown']) addEventListener(e, () => g.audio.start(), { capture: true }); addEventListener('visibilitychange', () => { if (document.hidden && g.playing) g.save(true); }); return g;
   }
   size() { const r = this.renderer, d = Math.min(devicePixelRatio || 1, 2), most = 1920 * 1080 * 1.35, w = innerWidth, h = innerHeight, k = Math.min(1, Math.sqrt(most / (w * h * d * d))), q = [this.pace.q, 1, 0.62][this.settings.quality]; r.quality = q; r.resize(w, h, d * k); }
   sound(name, arg) { this.audio?.sound(name, arg); }
@@ -52,7 +52,7 @@ export class Game {
   // ———————————————————————————————————————————————— each frame
   run() { let last = performance.now(); const go = (now) => { this.loop = requestAnimationFrame(go); const real = (now - last) / 1000; last = now; this.frame(Math.min(0.05, real), real); }; this.loop = requestAnimationFrame(go); }
   frame(dt, real = dt) {
-    this.pacing(real); this.input.poll(); this.clock += dt; for (const t of this.tasks.slice()) { t.t += dt / Math.max(1e-6, t.time); if (t.t >= 1) { this.tasks.splice(this.tasks.indexOf(t), 1); t.f(1); t.done(); } else t.f(t.t); }
+    this.pacing(real); this.input.poll(); this.unread(); this.clock += dt; for (const t of this.tasks.slice()) { t.t += dt / Math.max(1e-6, t.time); if (t.t >= 1) { this.tasks.splice(this.tasks.indexOf(t), 1); t.f(1); t.done(); } else t.f(t.t); }
     if (this.scene === 'field' && this.playing) { const s = this.state; s.time += dt; if (!this.ui.busy) s.hour = (s.hour + dt / 42) % 24; if ((this.kept = (this.kept ?? 0) + dt) > 60 && !this.busy && !this.ui.busy) { this.kept = 0; this.save(true); } }
     this.update(dt); this.paint(dt);
   }
@@ -107,14 +107,18 @@ export class Game {
   focusOn(n) { this.field.focus = n; }
 
   // ———————————————————————————————————————————————— what happens
-  press(a, again) { if (this.ui.press(a, again)) return; if (this.scene !== 'field' || this.busy) return; if (a === 'ok') this.act(); else if (a === 'menu' || a === 'back') this.openMenu(); else if (a === 'map') this.openMap(); }
+  press(a, again) { if (this.ui.press(a, again) || again) return; if (this.scene !== 'field' || this.busy) return; if (a === 'ok') this.act(); else if (a === 'menu' || (a === 'back' && this.input.mode !== 'pad')) this.openMenu(); else if (a === 'map') this.openMap(); else if (a === 'behind') this.field.ahead = 0.7; } // (Thumbs that hurry through a talk with "back" shouldn't open the book at the end of it.)
+  /** Where nobody is walking about, turning turns nothing, now or later; a pad's stick moves the page instead. */
+  unread() { const { input } = this; if (this.ui.busy) { if (input.roll) this.ui.scroll(input.roll); input.still(); } else if (this.scene !== 'field' || this.busy) input.still(); input.roll = 0; }
+  /** The controller has gone: nothing goes on until somebody is there again. */
+  unplugged() { this.ui.toast('The controller has gone'); if (!this.busy) this.openMenu(); }
   tapped() { if (this.scene === 'field' && !this.ui.busy) this.act(); else if (this.ui.layers.at(-1)?.el?.classList.contains('talk')) this.ui.press('ok'); }
   act() { const s = this.field.stop; if (this.scene === 'field' && !this.ui.busy && !this.busy && s) { this.sound('ok'); this.ui.prompt(null); this.field.stop = null; s.do(); } }
   async guard(f) { if (this.busy) return; this.busy = true; try { return await f(); } finally { this.busy = false; } }
   tell(beat, errand = null) { return this.guard(() => this.director.play(beat, errand)); }
   beatDone(beat) { const s = this.state; s.beat = Math.max(s.beat, NTH.get(beat.id) + 1); this.asked = null; this.field.recast(true); this.save(true); const n = this.goal(); if (n && n.r < 900) this.ui.toast(n.aim); if (beat.id === BEATS[0].id) this.teach(); }
   /** How one gets about, said once. */
-  teach() { const m = this.input.mode, L = m === 'touch' ? ['Left thumb walks', 'Right thumb looks round', 'Tap to talk, open, and go in'] : m === 'pad' ? ['Left stick walks, X runs', 'Right stick looks round', 'A to do things, Y for your book'] : ['WASD or arrows to walk, Shift to run', 'Drag to look round, wheel to come closer', 'E to do things, Tab for your book, M for the map']; L.forEach((t, i) => setTimeout(() => this.ui.toast(t), 900 + i * 2600)); }
+  teach() { const m = this.input.mode, L = m === 'touch' ? ['Left thumb walks', 'Right thumb looks round', 'Tap to talk, open, and go in'] : m === 'pad' ? [`Left stick walks, ${this.input.name('run')} runs`, `Right stick looks round, ${this.input.name('in')} comes closer`, `${this.input.name('ok')} to do things, ${this.input.name('menu')} for your book, ${this.input.name('map')} for the map`] : ['WASD or arrows to walk, Shift to run', 'Drag to look round, wheel to come closer', 'E to do things, Tab for your book, M for the map']; L.forEach((t, i) => setTimeout(() => this.ui.toast(t), 900 + i * 2600)); }
   errandDone({ errand, step }) { const s = this.state; s.errands[errand.id] = step + 1; s.flags[`did.${errand.beats[step].id}`] = 1; this.asked = null; const over = step + 1 >= errand.beats.length; if (!over) s.flags.follow = errand.id; else if (s.flags.follow === errand.id) delete s.flags.follow; this.field.recast(true); this.sound('quest'); this.ui.toast(over ? `Errand done: ${errand.name}` : `Errand: ${errand.beats[step + 1].aim}`); this.save(true); }
   battle(ids, o) { return fight(this, ids, o); }
   /** A meeting on the road. */

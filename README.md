@@ -25,10 +25,12 @@ Then open <http://localhost:5199>. `npm run build` makes a `dist` folder that an
 
 | | Keyboard and mouse | Gamepad | Touch |
 |---|---|---|---|
-| Walk, run | WASD or arrows, Shift | Left stick, X | Left thumb |
-| Look | Drag, wheel | Right stick | Right thumb |
+| Walk, run | WASD or arrows, Shift | Left stick or D-pad; hold X, or click the stick | Left thumb |
+| Look, closer or further | Drag, wheel | Right stick or LB and RB; RT and LT; click the stick to look ahead | Right thumb |
 | Talk, open, go in | E, Enter or Space | A | Tap |
-| Your book, the map | Tab, M | Y | The buttons |
+| Your book, the map | Tab, M | Y, View | The buttons |
+
+The buttons are shown by the names your controller gives them (Xbox, PlayStation, or Nintendo). The Controller page of your book changes what each one does, tips the right stick the other way, and turns the rumble off. A browser only sees a controller once a button on it has been pressed.
 
 The game saves in the browser, at every step of the story, at every Mirror, and once a minute.
 
@@ -67,6 +69,6 @@ There are no image, sound, or model files to load. It is all drawn from code, ov
 npm test
 ```
 
-The tests check that everything in the story can be walked to, that everyone in it exists, that fights at each level can be won, and that no tune drops a beat. `node scripts/playthrough.cjs 0 71` (with `npm run dev` going, and Playwright about) plays the whole story by itself.
+The tests check that everything in the story can be walked to, that everyone in it exists, that fights at each level can be won, and that no tune drops a beat. `node scripts/playthrough.cjs 0 71` (with `npm run dev` going, and Playwright about) plays the whole story by itself, and `node scripts/pad.cjs` plays the start, the books, a shop, and a fight with nothing but a made-up controller.
 
 More scripts look for what the eye would catch, and need no browser: `pieces.mjs` (parts of a model that float apart from the rest), `clip.mjs` (weapons, arms and clothes that go through people), `places.mjs` (things in the towns that go through one another), `feet.mjs` (feet in the ground on slopes) and `spots.mjs` (room for every fight), each in `scripts`.

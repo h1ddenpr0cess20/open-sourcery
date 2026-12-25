@@ -25,7 +25,7 @@ export class Fx {
   wait(s) { return new Promise((done) => this.tasks.push({ at: this.time + s, fn: done })); }
   /** Holds everything still for a moment, as a blow lands. */
   hold(s) { this.held = Math.max(this.held, s); return this; }
-  shake(v) { this.shakes = Math.max(this.shakes, v); return this; }
+  shake(v) { this.shakes = Math.max(this.shakes, v); this.felt?.(v); return this; }
   /** Leans the whole page toward a color. */
   tint(c = [1, 1, 1]) { this.gradeTo = c; return this; }
 
