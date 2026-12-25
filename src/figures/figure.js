@@ -137,9 +137,10 @@ export class Figure {
     if (this.drape) { if (!this.posed || dt <= 0) this.drape.first = true; this.bones.set(k.matrices, 0); this.drape.hang(this.bones, dt, [w.x, w.z], this.caped); if (this.caped) k.matrices.set(this.bones.subarray(0, k.matrices.length)); } this.posed = true;
     // Then all of it is moved clear of him.
     const ease = (v, to) => (dt > 0 ? v + clamp(to - v, -dt * 6, dt * 6) : to); this.up = ease(this.up, upright ? 1 : 0); this.down = ease(this.down, low ? 1 : 0); this.both = this.held.R ? ease(this.both, two ? 1 : 0) : 0; for (const w of ['low', 'guard', 'high']) this.ways[w] = ease(this.ways[w], way === w ? 1 : 0);
-    if ((clip !== 'ko' || (s.t ?? 1) < 0.45) && !this.far) {
+    const down = clip === 'ko' && (s.t ?? 1) >= 0.45;
+    if (!this.far) {
       const c2 = this.clear, anew = dt <= 0 || clip === 'attack' || (this.turns = (this.turns + 1) % 3) === 0; c2.begin((this.shell ??= shellFor(this.wear)), this.bags());
-      for (const S of ['L', 'R']) { const h = this.held[S], { f } = fistOf(h?.radius ?? 0.016), fist = S === 'R' ? [-f.middle[0], f.middle[1], f.middle[2]] : f.middle, thing = h && !h.strap ? { at: () => this.held3(S), rows: (h.rows ??= rowsOf(h.points)), y: gripAt(h, this.up, this.both), stiff: this.up > 0.5, both: this.both > 0.5 } : null; this.grips[S] = c2.settle(S, fist, thing, dt, anew); }
+      for (const S of ['L', 'R']) { const h = this.held[S], { f } = fistOf(h?.radius ?? 0.016), fist = S === 'R' ? [-f.middle[0], f.middle[1], f.middle[2]] : f.middle, thing = h && !h.strap && !down ? { at: () => this.held3(S), rows: (h.rows ??= rowsOf(h.points)), y: gripAt(h, this.up, this.both), stiff: this.up > 0.5, both: this.both > 0.5 } : null; this.grips[S] = c2.settle(S, fist, thing, dt, anew) ?? (down && h && !h.strap ? this.held3(S) : null); }
       // The other hand takes hold of what is swung with two.
       if (this.both > 0 && this.grips.R && !this.held.L) { const h = this.held.R, { f } = fistOf(h.radius ?? 0.016), y = secondAt(h); c2.join('L', this.grips.R, invert(heldRest(f, 'L', 0)), y, gripAt(h, this.up, this.both) - 0.12, h.scale ?? 1, smooth(this.both), dt, h.rows); } else c2.roll = undefined;
     } else for (const S of ['L', 'R']) { const h = this.held[S]; this.grips[S] = h && !h.strap ? this.held3(S) : null; }

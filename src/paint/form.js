@@ -7,6 +7,8 @@ import { lay } from './unpack.js';
 
 export const K = { cloth: 0, rough: 1, skin: 2, head: 3, wood: 4, stone: 5, metal: 6, leaf: 7, brush: 8, fold: 9, ink: 10, gem: 11, ground: 12, paper: 13, hair: 14, ghost: 15 };
 const TAU = Math.PI * 2;
+/** A smooth way through the points of a profile, `n` steps to each. */
+const rounded = (p, n) => { const out = []; for (let i = 0; i < p.length - 1; i++) { const a = p[Math.max(0, i - 1)], b = p[i], c = p[i + 1], d = p[Math.min(p.length - 1, i + 2)]; for (let k = 0; k < n; k++) { const t = k / n; out.push([0, 1].map((q) => 0.5 * (2 * b[q] + (c[q] - a[q]) * t + (2 * a[q] - 5 * b[q] + 4 * c[q] - d[q]) * t * t + (3 * b[q] - a[q] - 3 * c[q] + d[q]) * t ** 3)).map((v, q) => (q ? v : Math.max(0, v)))); } } out.push(p[p.length - 1]); return out; };
 
 export class Form {
   constructor(seed = 1) {
@@ -14,6 +16,8 @@ export class Form {
     this.m = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0]; this.stack = [];
     this.rand = random(seed); this.seed = seed;
     this.c = [1, 1, 1]; this.k = K.cloth; this.s = 255; this.b = 0; this.sway = 0; this.root = 0; this.vary = 0;
+    /** How much rounder than asked balls, tubes and turned things come out. */
+    this.finer = 1;
   }
   get count() { return this.P.length / 3; }
 
@@ -64,8 +68,9 @@ export class Form {
     const [a, b, c, e, A, B, C, E] = P;
     return this.face([e, c, C, E]).face([b, a, A, B]).face([c, b, B, C]).face([a, e, E, A]).face([E, C, B, A]).face([a, b, c, e]);
   }
-  /** A profile ([radius, y] from the foot up) turned round y; `deep` squashes it front to back, `wave(angle, t)` scales the radius. */
-  lathe(rows, sides = 14, { deep = 1, wave = null, arc = TAU, from = 0, cap = false, shift = null } = {}) {
+  /** A profile ([radius, y] from the foot up) turned round y; `deep` squashes it front to back, `wave(angle, t)` scales the radius; `round`: no corners in it. */
+  lathe(rows, sides = 14, { deep = 1, wave = null, arc = TAU, from = 0, cap = false, shift = null, round = false } = {}) {
+    if (sides > 6) sides = Math.round(sides * this.finer); if (round) rows = rounded(rows, 4);
     const base = this.count, n = rows.length, around = (s) => from + (s / sides) * arc;
     const pt = (r, s) => { const a = around(s), k = (rows[r][0]) * (wave ? wave(a, r / (n - 1)) : 1), o = shift ? shift(r / (n - 1)) : [0, 0]; return [Math.sin(a) * k + o[0], rows[r][1], Math.cos(a) * k * deep + o[1]]; };
     for (let r = 0; r < n; r++) for (let s = 0; s <= sides; s++) {
@@ -80,6 +85,7 @@ export class Form {
   }
   /** A ball rx × ry × rz; `lumpy` knocks it out of round; `bump(dir)` scales it. */
   ball(rx, ry = rx, rz = rx, { fine = 10, lumpy = 0, bump = null, from = -1, to = 1 } = {}) {
+    fine = Math.round(fine * this.finer);
     const base = this.count, rows = Math.max(3, Math.round(fine * 0.75)), s0 = this.rand() * 99;
     const pt = (r, s) => { const lat = Math.asin(clamp(from + ((to - from) * r) / rows, -1, 1)), a = (s / fine) * TAU, d = [Math.cos(lat) * Math.sin(a), Math.sin(lat), Math.cos(lat) * Math.cos(a)]; const k = (lumpy ? 1 + lumpy * (Math.sin(d[0] * 4.1 + s0) * Math.cos(d[1] * 3.7 + s0 * 2) + Math.sin(d[2] * 5.3 + s0 * 3) * 0.6) : 1) * (bump ? bump(d) : 1); return [[d[0] * rx * k, d[1] * ry * k, d[2] * rz * k], [d[0] / rx, d[1] / ry, d[2] / rz]]; };
     for (let r = 0; r <= rows; r++) for (let s = 0; s <= fine; s++) { const [p, n] = pt(r, s); this.v(p, unit(n), s / fine, r / rows); }
@@ -89,6 +95,7 @@ export class Form {
   }
   /** A tube along `points`, `radii` thick (a number, a list, or a function of t); `flat` squashes it, `bones` gives each point's bone. */
   tube(points, radii, { sides = 7, flat = 1, bones = null, cap = true } = {}) {
+    if (sides > 5) sides = Math.round(sides * this.finer);
     const base = this.count, n = points.length, R = sides + 1, rad = (i) => (typeof radii === 'function' ? radii(i / (n - 1)) : Array.isArray(radii) ? radii[i] : radii);
     let u = null;
     for (let i = 0; i < n; i++) {

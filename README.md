@@ -68,3 +68,5 @@ npm test
 ```
 
 The tests check that everything in the story can be walked to, that everyone in it exists, that fights at each level can be won, and that no tune drops a beat. `node scripts/playthrough.cjs 0 71` (with `npm run dev` going, and Playwright about) plays the whole story by itself.
+
+More scripts look for what the eye would catch, and need no browser: `pieces.mjs` (parts of a model that float apart from the rest), `clip.mjs` (weapons, arms and clothes that go through people), `places.mjs` (things in the towns that go through one another), `feet.mjs` (feet in the ground on slopes) and `spots.mjs` (room for every fight), each in `scripts`.

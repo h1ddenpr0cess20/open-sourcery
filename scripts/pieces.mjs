@@ -75,7 +75,7 @@ export async function everything() {
     const rig = RIGS[d.rig]; let made; const form = () => (made ??= rigForm(d.rig, d.options));
     for (const [pose, s] of [['at rest', null], ...[0.3, 1.1, 2.6].map((t) => [`idle ${t}`, { t }]), ...[0.2, 0.6, 1.0].map((t) => [`walking ${t}`, { t, go: 1 }]), ['striking', { t: 1, strike: 1 }], ['casting', { t: 1, cast: 1 }], ['hit', { t: 1, hit: 1 }]]) out.push({ name: `creature ${key} ${pose}`, rig: d.rig, form, fine: ['dragon', 'bubble', 'absolute', 'drop'].includes(d.rig) ? 0.07 : 0.035, slack: 0.012, P: () => {
       const f = form(); if (!s) return f.P; const k = new Skeleton(rig.bones); k.reset(); rig.pose(k, { t: 0, go: 0, strike: 0, cast: 0, hit: 0, ...s }); k.compute(); const M = k.matrices, P = new Array(f.P.length);
-      for (let i = 0; i < f.P.length / 3; i++) { const o = f.B[i * 4] * 12; for (let r = 0; r < 3; r++) P[i * 3 + r] = M[o + r * 4] * f.P[i * 3] + M[o + r * 4 + 1] * f.P[i * 3 + 1] + M[o + r * 4 + 2] * f.P[i * 3 + 2] + M[o + r * 4 + 3]; } return P;
+      for (let i = 0; i < f.P.length / 3; i++) for (let r = 0; r < 3; r++) { let v = 0; for (let b = 0; b < 4; b++) { const w = f.W[i * 4 + b], o = f.B[i * 4 + b] * 12; if (w) v += w * (M[o + r * 4] * f.P[i * 3] + M[o + r * 4 + 1] * f.P[i * 3 + 1] + M[o + r * 4 + 2] * f.P[i * 3 + 2] + M[o + r * 4 + 3]); } P[i * 3 + r] = v; } return P;
     } });
   }
   return out;
