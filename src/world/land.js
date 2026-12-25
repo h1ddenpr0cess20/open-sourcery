@@ -135,7 +135,9 @@ export function makeLand() {
     line.forEach(([x, z], s) => { const wet = rivers.some((R, k) => water[k][Math.round((z + WORLD / 2) / STEP) * GRID + Math.round((x + WORLD / 2) / STEP)] < R.wide / 2 + 3.5); if (wet) (run ??= [s, s])[1] = s; if ((!wet || s === line.length - 1) && run) { const [a, b] = [line[Math.max(0, run[0] - 1)], line[Math.min(line.length - 1, run[1] + 1)]], long = Math.hypot(b[0] - a[0], b[1] - a[1]); if (long > 6) bridges.push({ at: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], yaw: Math.atan2(b[0] - a[0], b[1] - a[1]), long: long + 7, ends: [even[Math.max(0, run[0] - 1)], even[Math.min(even.length - 1, run[1] + 1)]] }); run = null; } });
   }
   for (let o = 0; o < heights.length; o++) if (near[o] < 9) { const wet = rivers.some((R, k) => water[k][o] < R.wide / 2 + 3.5); if (!wet) heights[o] = lerp(target[o] / heavy[o], heights[o], smooth((near[o] - 2.4) / 6.5)); }
-  return { heights, road, water, rivers, roads, bridges };
+  // (A bridge over next to nothing is only in the way.)
+  const deep = (b) => { let low = 99; for (let i = -6; i <= 6; i++) low = Math.min(low, at(b.at[0] + (Math.sin(b.yaw) * b.long * i) / 16, b.at[1] + (Math.cos(b.yaw) * b.long * i) / 16)); return Math.min(...b.ends) - low; };
+  return { heights, road, water, rivers, roads, bridges: bridges.filter((b) => deep(b) > 1.2) };
 }
 export function heightAt(heights, x, z) {
   const u = clamp((x + WORLD / 2) / STEP, 0, GRID - 1.001), v = clamp((z + WORLD / 2) / STEP, 0, GRID - 1.001), i = Math.floor(u), j = Math.floor(v), f = u - i, g = v - j, o = j * GRID + i;

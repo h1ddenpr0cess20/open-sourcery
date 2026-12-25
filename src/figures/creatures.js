@@ -3,6 +3,7 @@
  * creatures in different colors. `pose(k, s)` turns the bones: `s.t` seconds alive, `s.go` how fast it walks, `s.hit`, `s.strike`,
  * `s.cast` and `s.down` from 0 to 1.
  */
+import { leanTo, upFrom } from './feet.js';
 import { Skeleton } from 'madness-engine/models/rig';
 import { Form, K } from '../paint/form.js';
 import { INSTANCE } from '../paint/gl.js';
@@ -185,11 +186,12 @@ function rigMesh(renderer, rig, options) {
   return meshes.get(key);
 }
 
+const AIRY = new Set(['bird', 'eye', 'ghost', 'wasp', 'hand', 'drop', 'whale', 'bubble', 'absolute', 'serpent']);
 export class Creature {
   /** `rig` a body above, `look` its colors (a, b, c, eye, dark, light, glow), `options` its rig's own. */
   constructor(renderer, { rig, look = {}, options = null, scale = 1 } = {}) {
     this.r = renderer; this.rig = RIGS[rig]; this.kind = rig; this.mesh = rigMesh(renderer, rig, options); this.row = renderer.row(); this.skeleton = new Skeleton(this.rig.bones);
-    this.scale = scale; this.size = 1; this.p = [0, 0, 0]; this.yaw = 0; this.roll = 0; this.clock = Math.random() * 20; this.seed = Math.random() * 10; this.gone = 0; this.flash = 0; this.stain = [1, 1, 1, 0]; this.go = 0; this.state = { clip: 'idle' }; this.look = { ...LOW, ...look };
+    this.scale = scale; this.size = 1; this.p = [0, 0, 0]; this.yaw = 0; this.roll = 0; this.clock = Math.random() * 20; this.seed = Math.random() * 10; this.gone = 0; this.flash = 0; this.stain = [1, 1, 1, 0]; this.go = 0; this.state = { clip: 'idle' }; this.look = { ...LOW, ...look }; this.land = null; this.up = null;
     const d = this.row.data; for (const [n, i] of Object.entries(S)) d.set([...lin(this.look[n]), 1], (PALETTE + i) * 4);
     d.set([1, 1, 1, 0], SKIN * 4); d.set([1, 1, 1, 1], BEARD * 4);
     this.keep(1);
@@ -202,6 +204,8 @@ export class Creature {
     this.skeleton.reset();
     this.rig.pose(this.skeleton, { t: this.clock, go: this.go, strike: c === 'attack' ? smooth(t < 0.5 ? t * 2 : 2 - t * 2) : 0, cast: c === 'cast' ? smooth(t < 0.3 ? t / 0.3 : (1 - t) / 0.7) : 0, hit: c === 'hit' ? 1 - t : 0 });
     this.lean = c === 'hit' ? -0.35 * sin(Math.PI * Math.min(1, t * 1.5)) : 0; this.fallen = c === 'ko' ? smooth(t) : 0;
+    // (What goes on the ground lies as the ground does.)
+    if (this.land && !AIRY.has(this.kind)) { const u = upFrom(this.land, this.p[0], this.p[2], Math.min(2, 0.55 * this.scale * this.size)), k = this.up && dt > 0 ? 1 - Math.exp(-dt * 9) : 1; this.up = this.up ? this.up.map((v, i) => v + (u[i] - v) * k) : u; }
     this.skeleton.compute(); this.row.data.set(this.skeleton.matrices, 0); this.row.data.set(this.stain, STAIN * 4); this.row.touch();
     return this;
   }
@@ -216,6 +220,7 @@ export class Creature {
     // Yaw, then leaning back.
     const X = [c * s * w, n * sa * s * y, n * ca * s * w], Y = [0, ca * s * y, -sa * s * w], Z = [-n * s * w, c * sa * s * y, c * ca * s * w];
     d[o] = X[0]; d[o + 1] = X[1]; d[o + 2] = X[2]; d[o + 3] = this.p[0]; d[o + 4] = Y[0]; d[o + 5] = Y[1]; d[o + 6] = Y[2]; d[o + 7] = this.p[1]; d[o + 8] = Z[0]; d[o + 9] = Z[1]; d[o + 10] = Z[2]; d[o + 11] = this.p[2];
+    if (this.up) { const L = leanTo(this.up); for (let g = 0; g < 3; g++) { const x = d[o + g], q = d[o + 4 + g], z = d[o + 8 + g]; for (let r = 0; r < 3; r++) d[o + r * 4 + g] = L[r * 3] * x + L[r * 3 + 1] * q + L[r * 3 + 2] * z; } }
     d[o + 12] = d[o + 13] = d[o + 14] = 1; d[o + 15] = 0; d[o + 16] = this.seed; d[o + 17] = this.row.r; d[o + 18] = this.gone; d[o + 19] = this.flash;
     return INSTANCE;
   }

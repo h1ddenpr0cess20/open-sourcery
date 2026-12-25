@@ -14,6 +14,7 @@ import { lay, unpack } from '../paint/unpack.js';
 import { FACE, makeFaces } from './faces.js';
 import { Clear, rowsOf, shellOf, uncovered } from './clear.js';
 import { Drape, FIRST, MATRICES } from './drape.js';
+import { Feet, leanTo, upFrom } from './feet.js';
 
 /** Bones of his clothes, that swing after him: a cape in three, the tip of a hat, a beard. */
 const EXTRA = [['cape1', 'chest', [0, 1.38, -0.12]], ['cape2', 'cape1', [0, 1.02, -0.15]], ['cape3', 'cape2', [0, 0.66, -0.18]], ['hat1', 'head', [0, 1.90, 0]], ['beard1', 'jaw', [0, 1.50, 0.10]]];
@@ -72,6 +73,8 @@ export class Figure {
     this.robed = wear.some((w) => w.skirted); this.caped = wear.some((w) => w.cape); this.bones = new Float32Array(MATRICES * 12);
     this.drape = wear.some((w) => w.hangs || w.cape) ? new Drape(this.skeleton) : null; if (this.drape) this.drape.robed = this.robed;
     this.clear = new Clear(this.skeleton, ALL_BONES, this.robed ? this.drape : null);
+    /** The height of the ground at (x, z), if he is to mind it (`land`), and what that makes of how he stands. */
+    this.land = null; this.feet = new Feet(this.skeleton, ALL_BONES); this.slope = null;
     this.dress(look, face);
   }
   dress(look = {}, face = null) {
@@ -118,7 +121,7 @@ export class Figure {
     // His cape, hat and beard go after him.
     const w = this.sway, P = this.p, v = w.last && dt > 0 ? [(P[0] - w.last[0]) / dt, (P[2] - w.last[2]) / dt] : [0, 0], c = Math.cos(this.yaw), n = Math.sin(this.yaw);
     w.last = [P[0], P[1], P[2]];
-    const fast = Math.hypot(...v) > 20 ? [0, 0] : v, ahead = fast[0] * n + fast[1] * c, across = fast[0] * c - fast[1] * n;
+    w.jumped = Math.hypot(...v) > 20; const fast = w.jumped ? [0, 0] : v, ahead = fast[0] * n + fast[1] * c, across = fast[0] * c - fast[1] * n;
     w.vz += ((ahead * 0.16 + 0.05 * Math.sin(this.clock * 1.7) - w.z) * 34 - w.vz * 7) * Math.min(dt, 0.05); w.vx += ((-across * 0.14 + 0.03 * Math.sin(this.clock * 1.1) - w.x) * 34 - w.vx * 7) * Math.min(dt, 0.05);
     w.z = clamp(w.z + w.vz * Math.min(dt, 0.05), -0.4, 1.2); w.x = clamp(w.x + w.vx * Math.min(dt, 0.05), -0.5, 0.5);
     const lean = k.bone('spine').rot[0] + k.bone('chest').rot[0];
@@ -128,7 +131,8 @@ export class Figure {
     for (const S of ['L', 'R']) { const h = this.held[S] ?? (S === 'L' && this.both > 0.5 ? this.held.R : null); curlFingers(k, FINGERS, h ? (h.strap ? 'fist' : fistOf(h.radius ?? 0.016).shape) : clip === 'cast' ? 'open' : clip === 'attack' || clip === 'stance' ? 'fist' : 'relaxed', S); }
     // (In a robe nobody kicks his heels up as he runs.)
     if (this.robed && go) for (const S of ['L', 'R']) { const shin = k.bone(`shin${S}`).rot; if (shin[0] > 0) shin[0] *= clip === 'run' ? 0.62 : 0.8; }
-    k.compute(); if (this.drape) { if (!this.posed || dt <= 0) this.drape.first = true; this.bones.set(k.matrices, 0); this.drape.hang(this.bones, dt, [w.x, w.z], this.caped); if (this.caped) k.matrices.set(this.bones.subarray(0, k.matrices.length)); } this.posed = true;
+    k.compute(); this.slope = null; if (this.land && !this.far) { if (!this.posed || w.jumped) this.feet.lift(); if (clip === 'ko') { const up = upFrom(this.land, this.p[0], this.p[2], 0.7), t = smooth(clamp(s.t ?? 1)); this.slope = leanTo(unit([up[0] * t, 1 + (up[1] - 1) * t, up[2] * t])); this.feet.lift(); } else this.feet.step(this, dt); } else this.feet.drop = 0;
+    if (this.drape) { if (!this.posed || dt <= 0) this.drape.first = true; this.bones.set(k.matrices, 0); this.drape.hang(this.bones, dt, [w.x, w.z], this.caped); if (this.caped) k.matrices.set(this.bones.subarray(0, k.matrices.length)); } this.posed = true;
     // Then all of it is moved clear of him.
     const ease = (v, to) => (dt > 0 ? v + clamp(to - v, -dt * 6, dt * 6) : to); this.up = ease(this.up, upright ? 1 : 0); this.down = ease(this.down, low ? 1 : 0); this.both = this.held.R ? ease(this.both, two ? 1 : 0) : 0; for (const w of ['low', 'guard', 'high']) this.ways[w] = ease(this.ways[w], way === w ? 1 : 0);
     if (clip !== 'ko' && !this.far) {
@@ -146,12 +150,15 @@ export class Figure {
     return this;
   }
   /** Where point `q` of bone `b` (at rest) is in the world. */
-  point(b, q) { const [x, y, z] = this.skeleton.point(b, q), s = this.scale * this.size, [bx, by, bz] = this.build, c = Math.cos(this.yaw), n = Math.sin(this.yaw), X = x * bx * s, Z = z * bz * s; return [this.p[0] + X * c + Z * n, this.p[1] + y * by * s, this.p[2] - X * n + Z * c]; }
+  point(b, q) { const [x, y, z] = this.skeleton.point(b, q), M = this.matrix(); return [M[0] * x + M[1] * y + M[2] * z + M[3], M[4] * x + M[5] * y + M[6] * z + M[7], M[8] * x + M[9] * y + M[10] * z + M[11]]; }
   get top() { return this.p[1] + 1.8 * this.build[1] * this.scale * this.size; }
   get middle() { return [this.p[0], this.p[1] + 1.05 * this.build[1] * this.scale * this.size, this.p[2]]; }
 
   /** His place in the world as a 3×4 matrix. */
-  matrix() { const s = this.scale * this.size, [bx, by, bz] = this.build, c = Math.cos(this.yaw), n = Math.sin(this.yaw), q = Math.cos(this.roll), r = Math.sin(this.roll); return [c * bx * s * q, -c * by * s * r, n * bz * s, this.p[0], bx * s * r, by * s * q, 0, this.p[1], -n * bx * s * q, n * by * s * r, c * bz * s, this.p[2]]; }
+  matrix() {
+    const s = this.scale * this.size, [bx, by, bz] = this.build, c = Math.cos(this.yaw), n = Math.sin(this.yaw), q = Math.cos(this.roll), r = Math.sin(this.roll), M = [c * bx * s * q, -c * by * s * r, n * bz * s, this.p[0], bx * s * r, by * s * q, 0, this.p[1] + this.feet.drop * by * s, -n * bx * s * q, n * by * s * r, c * bz * s, this.p[2]], L = this.slope; if (!L) return M;
+    const o = M.slice(); for (let g = 0; g < 3; g++) for (let r2 = 0; r2 < 3; r2++) M[r2 * 4 + g] = L[r2 * 3] * o[g] + L[r2 * 3 + 1] * o[4 + g] + L[r2 * 3 + 2] * o[8 + g]; return M;
+  }
   /** Puts him, his clothes and what he holds in this frame's picture. */
   draw(near = true) {
     this.far = !near; const M = this.matrix(), put = (mesh, m, row, tint = null) => { const [d, o] = this.r.instance(mesh); for (let i = 0; i < 12; i++) d[o + i] = m[i]; d.set(tint ?? [1, 1, 1, 0], o + 12); d[o + 16] = this.seed; d[o + 17] = row; d[o + 18] = this.gone; d[o + 19] = this.flash; return INSTANCE; };

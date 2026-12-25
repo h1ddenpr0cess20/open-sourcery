@@ -3,8 +3,8 @@ import { random } from '../paint/math.js';
 import { REGIONS, region } from '../world/land.js';
 import { ITEMS, TOWN_ORDER } from '../data/items.js';
 
-/** The nearest spot to (x, z) with room for one to stand, `r` wide. */
-export function room(world, x, z, r = 0.8, most = 14) { for (let ring = 0; ring < most; ring++) { const n = Math.max(1, ring * 7); for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2 + ring, X = x + Math.cos(a) * ring * 0.9, Z = z + Math.sin(a) * ring * 0.9, y = world.floor(X, Z); if (y > 0.3 && !world.solid(X, Z, r) && Math.abs(world.floor(X + 0.8, Z) - y) + Math.abs(world.floor(X, Z + 0.8) - y) < 1.5) return [X, Z]; } } return [x, z]; }
+/** The nearest spot to (x, z) with room for one to stand, `r` wide, clear of whoever is there already (`others`, [x, z, how wide]). */
+export function room(world, x, z, r = 0.8, most = 14, others = []) { for (let ring = 0; ring < most; ring++) { const n = Math.max(1, ring * 7); for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2 + ring, X = x + Math.cos(a) * ring * 0.9, Z = z + Math.sin(a) * ring * 0.9, y = world.floor(X, Z); if (y > 0.3 && !world.solid(X, Z, r) && others.every(([a, b, w]) => Math.hypot(a - X, b - Z) > w + 0.38) && Math.abs(world.floor(X + 0.8, Z) - y) + Math.abs(world.floor(X, Z + 0.8) - y) < 1.5) return [X, Z]; } } return [x, z]; }
 /** A place in the story, [region, east, south], out in the world. */
 export const spot = (at) => { const [x, z] = region[at[0]].at; return [x + at[1], z + at[2]]; };
 

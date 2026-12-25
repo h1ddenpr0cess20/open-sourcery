@@ -36,13 +36,13 @@ export function reach(R, y, a) {
 
 const turned = (R, v) => [R[0] * v[0] + R[1] * v[1] + R[2] * v[2], R[3] * v[0] + R[4] * v[1] + R[5] * v[2], R[6] * v[0] + R[7] * v[1] + R[8] * v[2]];
 /** The least turn that takes `a` to lie along `b` (3×3), no more than `most`. */
-function between(a, b, most = 9) {
+export function between(a, b, most = 9) {
   const p = unit(a), q = unit(b), c = cross(p, q), s = len(c), an = Math.min(most, Math.atan2(s, dot(p, q))); if (s < 1e-7) return [1, 0, 0, 0, 1, 0, 0, 0, 1];
   const [x, y, z] = mul(c, 1 / s), k = Math.cos(an), n = Math.sin(an), C = 1 - k; return [k + x * x * C, x * y * C - z * n, x * z * C + y * n, y * x * C + z * n, k + y * y * C, y * z * C - x * n, z * x * C - y * n, z * y * C + x * n, k + z * z * C];
 }
 /** Turns 3×4 `M` (from `o` on) by `R` about `p`, and moves it by `t`. */
-function swing(M, o, R, p, t = [0, 0, 0]) { for (let c = 0; c < 4; c++) { const v = [M[o + c] - (c === 3 ? p[0] : 0), M[o + 4 + c] - (c === 3 ? p[1] : 0), M[o + 8 + c] - (c === 3 ? p[2] : 0)], w = turned(R, v); for (let r = 0; r < 3; r++) M[o + r * 4 + c] = w[r] + (c === 3 ? p[r] + t[r] : 0); } }
-const put = (M, o, p) => [M[o] * p[0] + M[o + 1] * p[1] + M[o + 2] * p[2] + M[o + 3], M[o + 4] * p[0] + M[o + 5] * p[1] + M[o + 6] * p[2] + M[o + 7], M[o + 8] * p[0] + M[o + 9] * p[1] + M[o + 10] * p[2] + M[o + 11]];
+export function swing(M, o, R, p, t = [0, 0, 0]) { for (let c = 0; c < 4; c++) { const v = [M[o + c] - (c === 3 ? p[0] : 0), M[o + 4 + c] - (c === 3 ? p[1] : 0), M[o + 8 + c] - (c === 3 ? p[2] : 0)], w = turned(R, v); for (let r = 0; r < 3; r++) M[o + r * 4 + c] = w[r] + (c === 3 ? p[r] + t[r] : 0); } }
+export const put = (M, o, p) => [M[o] * p[0] + M[o + 1] * p[1] + M[o + 2] * p[2] + M[o + 3], M[o + 4] * p[0] + M[o + 5] * p[1] + M[o + 6] * p[2] + M[o + 7], M[o + 8] * p[0] + M[o + 9] * p[1] + M[o + 10] * p[2] + M[o + 11]];
 
 /** What a thing held is, from the hand's end to the other: [{ y, x, z, r }], its middle at each height and how wide it is there. */
 export function rowsOf(P, most = 22) {
@@ -152,7 +152,7 @@ export class Clear {
   }
 }
 /** Where the elbow of an arm `a` and `b` long goes, from the shoulder `s` to the wrist `w`, toward `hint`. */
-function elbow(s, w, a, b, hint) { const v = sub(w, s), d = Math.min(a + b - 1e-3, Math.max(Math.abs(a - b) + 0.02, len(v))), u = unit(v), t = (a * a - b * b + d * d) / (2 * d), h = sub(hint, s); return add(s, add(mul(u, t), mul(unit(sub(h, mul(u, dot(h, u)))), Math.sqrt(Math.max(0, a * a - t * t))))); }
+export function elbow(s, w, a, b, hint) { const v = sub(w, s), d = Math.min(a + b - 1e-3, Math.max(Math.abs(a - b) + 0.02, len(v))), u = unit(v), t = (a * a - b * b + d * d) / (2 * d), h = sub(hint, s); return add(s, add(mul(u, t), mul(unit(sub(h, mul(u, dot(h, u)))), Math.sqrt(Math.max(0, a * a - t * t))))); }
 /** A·B, and A undone, of 3×4s (turns and moves only, for the second). */
 const joined = (A, B) => [0, 1, 2].flatMap((r) => [0, 1, 2, 3].map((c) => A[r * 4] * B[c] + A[r * 4 + 1] * B[4 + c] + A[r * 4 + 2] * B[8 + c] + (c === 3 ? A[r * 4 + 3] : 0)));
 const undone = (A) => [0, 1, 2].flatMap((c) => [A[c], A[4 + c], A[8 + c], -(A[c] * A[3] + A[4 + c] * A[7] + A[8 + c] * A[11])]);

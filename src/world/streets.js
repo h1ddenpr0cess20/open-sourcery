@@ -29,7 +29,7 @@ const S = {
   shard: { wall: '#b4aa9e', trim: '#5c463a', wallKind: 'stone', timber: false, door: '#4a6f8a', shutters: true, shutter: '#8a4a3c', stone: '#8a8890', roof: { color: '#5a6078', snow: true } },
   drycreek: { wall: '#d9a778', trim: '#7a5438', timber: false, door: '#4f8a8a', stone: '#b28a68', stepless: false, roof: { color: '#a5714c' } },
   capitol: { wall: '#f1ead9', trim: '#d6ccb6', trimKind: 'stone', frameKind: 'stone', timber: false, door: '#3a4a5e', shutters: true, shutter: '#4a5f74', stone: '#cfc6b4', bands: true, pilasters: true, roof: { color: '#7d8a9c' } },
-  cloud: { wall: '#9aa3a8', trim: '#4d5560', wallKind: 'metal', boards: 'plank', timber: false, door: '#c08a3a', stone: '#8d8f94', roof: { color: '#66727f', kind: 'metal' } },
+  cloud: { wall: '#9aa3a8', trim: '#4d5560', wallKind: 'metal', boards: 'plank', timber: false, door: '#c08a3a', stone: '#8d8f94', roof: { color: '#66727f' } },
   safehouse: { wall: '#f8f2e6', trim: '#cdb795', timber: false, door: '#7a86b4', box: '#a08ac6', stone: '#dccfb8', roof: { color: '#c98e68' } },
   openeye: { wall: '#6a6472', trim: '#d2a544', trimKind: 'metal', timber: false, door: '#2e2a36', stone: '#4e4a56', bands: true, pilasters: true, roof: { color: '#3d3947' } },
   blank: { wall: '#e0d6c6', trim: '#a89c8c', timber: true, door: '#b8ac9a', stone: '#cfc6b8', roof: { color: '#a39a8e' } },

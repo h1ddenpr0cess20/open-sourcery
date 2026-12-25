@@ -46,8 +46,8 @@ float shadowed(vec3 world, vec3 n, float wobble) {
   float edge = max(abs(p.x), abs(p.y));
   if (edge > 1.0 || q.z > 1.0) return 0.0;
   float lit = 0.0; const float e = 0.00055;
-  lit += texture(uShadow, vec3(q.xy + vec2(e, e * 0.4), q.z - 0.0011)); lit += texture(uShadow, vec3(q.xy + vec2(-e * 0.4, e), q.z - 0.0011));
-  lit += texture(uShadow, vec3(q.xy + vec2(-e, -e * 0.4), q.z - 0.0011)); lit += texture(uShadow, vec3(q.xy + vec2(e * 0.4, -e), q.z - 0.0011));
+  lit += texture(uShadow, vec3(q.xy + vec2(e, e * 0.4), q.z - 0.00045)); lit += texture(uShadow, vec3(q.xy + vec2(-e * 0.4, e), q.z - 0.00045));
+  lit += texture(uShadow, vec3(q.xy + vec2(-e, -e * 0.4), q.z - 0.00045)); lit += texture(uShadow, vec3(q.xy + vec2(e * 0.4, -e), q.z - 0.00045));
   return (1.0 - lit * 0.25) * (1.0 - smoothstep(0.82, 1.0, edge));
 }
 // How much paint there is on the land at a point: 0 bare paper, 1 painted. The spell's own circle can drain it too.
@@ -151,7 +151,8 @@ void main() {
   // The pen comes and goes.
   float pen = lump(at * 5.5) * 0.65 + lump(at * 13.0 + 7.0) * 0.35;
   if (pen < 0.34 + uLine.y) discard;
-  if (vMisc.z > 0.0 && lump(at * 9.0 + 3.0) * 0.6 + lump(at * 23.0) * 0.4 < vMisc.z * 1.15) discard;
+  // (Over 1: gone to look at, though it still throws its shadow.)
+  float left = vMisc.z > 1.0 ? vMisc.z - 1.0 : vMisc.z; if (left > 0.0 && lump(at * 9.0 + 3.0) * 0.6 + lump(at * 23.0) * 0.4 < left * 1.15) discard;
   float bare = painted(vWorld);
   oColor = vec4(toSRGB(air(mix(vec3(0.10, 0.085, 0.09), vec3(0.12, 0.118, 0.13), 1.0 - bare), length(vView), vWorld.y)), 1.0); oInfo = vec4(0.03, 0.0, 0.0, tooth);
   return;
@@ -210,7 +211,7 @@ void main() {
     if (stain.a > 0.0) { float m = smoothstep(1.0 - stain.a, 1.08 - stain.a * 0.9, broad4.g * 0.7 + fine4.b * 0.3 + 0.18); color = mix(color, color * pow(stain.rgb / PAPER, vec3(1.0 + 0.4 * dried)) , m); }
   }
   if (vMisc.w > 0.0) color = mix(color, PAPER * vec3(1.05), vMisc.w * (0.6 + 0.4 * tooth));
-  float gone = vMisc.z;
+  float gone = vMisc.z > 1.0 ? vMisc.z - 1.0 : vMisc.z;
   if (gone > 0.0) {
     float n = lump(at * 9.0 + 3.0) * 0.6 + lump(at * 23.0) * 0.4;
     if (n < gone * 1.15) discard;
@@ -232,7 +233,7 @@ void main() {
 }`;
 
 export const DEPTH_FRAGMENT = `in vec2 vUv; flat in vec4 vMat; flat in vec4 vMisc; in vec4 vCol; ${NOISE}
-void main() { int kind = int(vMat.y + 0.5); if (kind == 8 || kind == 9 || kind == 10 || kind == 15) discard; if (vMisc.z > 0.35) discard; if (kind == 7 && length(vUv) > 0.62 + 0.4 * lump(vec3(vUv * 2.6, vMisc.x + vCol.a * 40.0))) discard; }`;
+void main() { int kind = int(vMat.y + 0.5); if (kind == 8 || kind == 9 || kind == 10 || kind == 15) discard; if (vMisc.z > 0.35 && vMisc.z <= 1.0) discard; if (kind == 7 && length(vUv) > 0.62 + 0.4 * lump(vec3(vUv * 2.6, vMisc.x + vCol.a * 40.0))) discard; }`;
 
 // ———————————————————————————————————————————————— the land
 
