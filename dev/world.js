@@ -22,6 +22,6 @@ window.view = (query) => {
   r.draw({ camera: { eye, at, fov: +(q.get('fov') ?? 0.95) }, look: lookFor(+(q.get('hour') ?? 10), px, pz, +(q.get('drained') ?? 0)), time: clock, dt: 0.1, paint: PATCH, statics: w.statics, focus: f.p, page: { border: 0.6 } });
   return canvas;
 };
-window.sheet = (queries, columns = 3) => { const out = document.createElement('canvas'), g = out.getContext('2d'); queries.forEach((q, i) => { const c = view(q); if (!i) { out.width = c.width * columns; out.height = c.height * Math.ceil(queries.length / columns); } g.drawImage(c, (i % columns) * c.width, Math.floor(i / columns) * c.height); }); return out.toDataURL('image/png'); };
-if (top.has('town') || top.has('at')) view(location.search);
+window.sheet = (queries, columns = 3) => { const out = document.createElement('canvas'), g = out.getContext('2d'); queries.forEach((q, i) => { const c = window.view(q); if (!i) { out.width = c.width * columns; out.height = c.height * Math.ceil(queries.length / columns); } g.drawImage(c, (i % columns) * c.width, Math.floor(i / columns) * c.height); }); return out.toDataURL('image/png'); };
+if (top.has('town') || top.has('at')) window.view(location.search);
 window.done = true;

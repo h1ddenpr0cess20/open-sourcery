@@ -3,7 +3,7 @@ export const FOLK = {
   readme: [
     ['farmer', 'Miller', 'The mill turns whether anyone’s paid or not. That’s wind for you.', 'You can see the whole valley from up there again. I’d gone off looking.'],
     ['scholar', 'Schoolteacher', 'We teach them all from the one book. If one of them finds a mistake, they get a biscuit. We go through a *lot* of biscuits.', 'Page twelve’s got a new footnote. It’s signed “Pim, age nine.” It’s correct, too.'],
-    ['smith', 'Mistress Reed', 'Staves in the shop, dear. The Goosequill’s a good one. It’ll correct your spelling *while* you’re being chased.', 'Sold eleven staves this week. Everybody wants to be the next you. I’ve told them about the hours.'],
+    ['smith', 'Mistress Reed', 'Staves in the shop, dear. The First Orb’s a good one. It’ll show you what’s chasing you *while* it’s chasing you.', 'Sold eleven staves this week. Everybody wants to be the next you. I’ve told them about the hours.'],
     ['farmer', 'Goatherd', 'A little fellow made of biscuit asked me if I’d accept. I said accept what? He showed me a list. It was longer than the goat.', 'I pressed the gray button. It took me all day to find it. I’m very proud.'],
     ['elder', 'Old Tam', 'In my day the Models were *this* big, and they thought everything was a dog.', 'Mine’s in the kettle now. Runs off the steam. Knows eight thousand soups.'],
     ['child', 'Bee', 'Quant told me there are three Rs in strawberry. Then he said two. Then he said he’d like to sit down.', 'We counted them with real strawberries. It’s three! Quant cried!'],

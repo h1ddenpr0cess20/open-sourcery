@@ -101,7 +101,7 @@ export class Fx {
   }
   draw() {
     const r = this.r;
-    for (const b of this.bits) { if (b.delay > 0) continue; const t = b.age / b.life, size = lerp(b.r0, b.r1, 1 - (1 - t) ** 2.2), a = b.alpha * Math.min(1, t * 12) * (1 - smooth((t - 0.55) / 0.45)), s = b.stretch ? Math.min(2.2, Math.hypot(...b.v) * 0.12 * b.stretch) : 0; (b.light ? r.light : r.drop)(b.p, size, b.color, a, b.shape, b.seed, b.turn, t, s ? unit(b.v) : null, s); }
+    for (const b of this.bits) { if (b.delay > 0) continue; const t = b.age / b.life, size = lerp(b.r0, b.r1, 1 - (1 - t) ** 2.2), a = b.alpha * Math.min(1, t * 12) * (1 - smooth((t - 0.55) / 0.45)), s = b.stretch ? Math.min(2.2, Math.hypot(...b.v) * 0.12 * b.stretch) : 0; (b.light ? r.light : r.drop)(b.p, size, b.color, a, b.shape, b.seed, b.turn, t, s ? unit(b.v) : size > 0.4 ? [1, (b.floor ??= this.ground(b.p[0], b.p[2])), 0] : null, s); }
     for (const l of this.lines) {
       if (l.age < 0) continue; const d = l.ease(clamp(l.age / l.draw)), out = clamp((l.age - l.draw - l.hold) / l.fade), hi = l.tail ? Math.min(1, d * (1 + l.tail)) : d, lo = l.tail ? clamp(d * (1 + l.tail) - l.tail) : 0; if (hi - lo < 0.004) continue;
       const pts = []; for (let i = 0; i < l.n; i++) { const p = l.path(lerp(lo, hi, i / (l.n - 1)), l.age); if (p) pts.push(p); }

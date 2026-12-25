@@ -46,7 +46,7 @@ class Guest {
 /** A level clearing near (x, z), and which way round to stand in it. */
 export function findSpot(world, x, z, r = 7, facing = 0, sun = null) {
   let best = null; const y0 = world.ground(x, z);
-  for (let ring = 0; ring < 12 && !(best && best.s < 1.4); ring++) for (let i = 0; i < Math.max(1, ring * 6); i++) {
+  for (let ring = 0; ring < (best && best.s > 4 ? 22 : 12) && !(best && best.s < 1.4); ring++) for (let i = 0; i < Math.max(1, ring * 6); i++) {
     const a = (i / Math.max(1, ring * 6)) * Math.PI * 2, X = x + Math.cos(a) * ring * 3.2, Z = z + Math.sin(a) * ring * 3.2, y = world.ground(X, Z); if (y < 0.7) continue;
     let rough = 0, wet = false; for (let k = 0; k < 8; k++) { const b = (k / 8) * Math.PI * 2, h = world.ground(X + Math.cos(b) * r, Z + Math.sin(b) * r); rough += Math.abs(h - y); if (h < 0.35) wet = true; }
     let walls = 0; for (let k = 6; k >= 2; k -= 2) if (!world.clear(X, Z, k)) walls += 1.6; const s = rough * 0.28 + walls + ring * 0.12 + (wet ? 2 : 0) + Math.abs(y - y0) * 0.05; if (!best || s < best.s) best = { x: X, z: Z, s };

@@ -20,7 +20,7 @@ function bays(text, W, y, b) {
   const parts = text.trim().split(/\s+/).map((s) => [s[0], +s.slice(1) || 1]), all = parts.reduce((a, [, n]) => a + n, 0), out = []; let x = -W / 2;
   parts.forEach(([type, n], i) => {
     const wide = (n / all) * W, F = FILL[type]; if (F) {
-      const w = min(F[0], wide - 0.52), shutters = b.shutters && (type === 'w' || type === 't') && wide > w * 2 + 0.75;
+      const w = min(F[0], wide - (type === 'S' ? 0.68 : 0.52)), shutters = b.shutters && (type === 'w' || type === 't') && wide > w * 2 + 0.75;
       out.push({ type, x: x + wide / 2, y: y + F[2], w, h: F[1], shutters, box: b.box && type === 'w' && !shutters && y < b.h + 1 ? b.box : null, lit: type === 'S' || (i * 7 + Math.round(y * 3) + (b.seed ?? 0)) % 3 !== 1 });
     } x += wide;
   });
@@ -63,7 +63,8 @@ export function plan(b) {
   return sides.map(([name, turn, W, off]) => {
     const R = b.roof, gable = R && (R.type ?? 'gable') === 'gable' && (R.ridge === 'z') === (name === 'front' || name === 'back') ? R : null, opens = [];
     [].concat(b[name] ?? '.').forEach((text, k) => opens.push(...bays(text, W, k * b.h, b)));
-    if (gable && b.attic && (name !== 'back')) { const big = b.attic === 'e', h = big ? 1.02 : b.attic === 'o' ? 0.56 : 0.78, w = big ? 1.02 : b.attic === 'o' ? 0.56 : 0.70, y = H + (b.atticAt ?? max(0.28, gable.up * 0.22)); if ((W / 2) * (1 - (y + h - H) / gable.up) > w * 0.35) if (!big || name === 'front') opens.push({ type: big ? 'e' : b.attic === 'o' ? 'o' : 'v', x: 0, y, w, h, lit: true }); }
+    // (A window under the gable, unless a chimney goes up the wall there.)
+    if (gable && b.attic && name !== 'back' && !(b.stack?.side === name && abs(b.stack.x ?? 0) < (b.stack.w ?? 1) / 2 + 0.75)) { const big = b.attic === 'e', h = big ? 1.02 : b.attic === 'o' ? 0.56 : 0.78, w = big ? 1.02 : b.attic === 'o' ? 0.56 : 0.70, y = H + (b.atticAt ?? max(0.28, gable.up * 0.22)); if ((W / 2) * (1 - (y + h - H) / gable.up) > w * 0.35) if (!big || name === 'front') opens.push({ type: big ? 'e' : b.attic === 'o' ? 'o' : 'v', x: 0, y, w, h, lit: true }); }
     if (b.stack?.side === name) opens.push({ type: 'k', x: b.stack.x ?? 0, y: 0, w: b.stack.w ?? 1.0, h: H + 9 });
     return { name, turn, W, off, H, gable, opens, beams: b.timber && !(name === 'back' && b.plainBack) ? framing(b, W, H, opens, gable) : [] };
   });

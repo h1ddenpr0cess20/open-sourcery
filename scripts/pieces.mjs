@@ -40,12 +40,24 @@ function gap(a, b, most, fine) {
   if (least > 0 && (inside(a.points[0], b) || inside(b.points[0], a) || inside(a.mid, b))) return 0;
   return least;
 }
+/** Whether part `a` is no further than `slack` from part `b`: what `gap` says, without how far it is. */
+function touch(a, b, slack, fine) {
+  const r = a.reach + b.reach, L = slack + fine * 0.6 + r; for (let k = 0; k < 3; k++) if (a.lo[k] - b.hi[k] > L || b.lo[k] - a.hi[k] > L) return false;
+  const [s, t] = a.points.length < b.points.length ? [a, b] : [b, a], C = slack + fine * 0.6, [l0, l1, l2] = t.lo, [h0, h1, h2] = t.hi, key = (x, y, z) => ((x + 32768) * 65536 + y + 32768) * 65536 + z + 32768;
+  if (!r && !t.near) { t.near = new Map(); for (const p of t.points) { const k = key(Math.floor(p[0] / C), Math.floor(p[1] / C), Math.floor(p[2] / C)), q = t.near.get(k); if (q) q.push(p); else t.near.set(k, [p]); } }
+  for (const p of s.points) {
+    if (p[0] < l0 - L || p[0] > h0 + L || p[1] < l1 - L || p[1] > h1 + L || p[2] < l2 - L || p[2] > h2 + L) continue;
+    if (r) { for (const q of t.points) if (near2(p, q) <= L * L) return true; continue; }
+    const X = Math.floor(p[0] / C), Y = Math.floor(p[1] / C), Z = Math.floor(p[2] / C); for (let x = X - 1; x <= X + 1; x++) for (let y = Y - 1; y <= Y + 1; y++) for (let z = Z - 1; z <= Z + 1; z++) { const c = t.near.get(key(x, y, z)); if (c) for (const q of c) if (near2(p, q) <= L * L) return true; }
+  }
+  return inside(a.points[0], b) || inside(b.points[0], a) || inside(a.mid, b);
+}
 /** The parts of `f` that touch nothing that touches the main of it: [{ off, mid, size, color, kind }], `off` how far they are from it. `ground` at that height counts as part of it. */
 export function loose(f, { fine = 0.01, most = 0.3, P, ground = null, slack = 0 } = {}) {
   const all = parts(f, fine, P), n = all.length, big = all.reduce((b, p, i) => (p.kind !== K.leaf && p.size > (all[b].kind === K.leaf ? 0 : all[b].size) ? i : b), 0), on = new Set([big]), wait = [big];
   if (ground !== null) all.forEach((p, i) => { if (p.lo[1] - p.reach <= ground && !on.has(i)) { on.add(i); wait.push(i); } });
-  const off = new Array(n).fill(Infinity);
-  while (wait.length) { const a = wait.pop(); for (let b = 0; b < n; b++) { if (on.has(b)) continue; const g = gap(all[a], all[b], most, fine); if (g <= slack) { on.add(b); wait.push(b); } else if (g < off[b]) off[b] = g; } }
+  while (wait.length) { const a = wait.pop(); for (let b = 0; b < n; b++) if (!on.has(b) && touch(all[a], all[b], slack, fine)) { on.add(b); wait.push(b); } }
+  const off = all.map((p, i) => (on.has(i) ? 0 : Math.min(...[...on].map((o) => gap(all[o], p, most, fine)))));
   return all.map((p, i) => ({ ...p, off: off[i], i })).filter((p) => !on.has(p.i)).map(({ off: o, mid, size, color, kind, bone }) => ({ off: o, mid: mid.map((v) => +v.toFixed(3)), size: +size.toFixed(3), color, kind, bone }));
 }
 

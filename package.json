@@ -11,7 +11,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "bake": "node scripts/bake-figure.mjs && node scripts/bake-arms.mjs",
+    "bake": "node scripts/bake-figure.mjs && node scripts/bake-arms.mjs && node scripts/bake-staves.mjs",
     "test": "node --test \"test/**/*.test.js\""
   },
   "devDependencies": {

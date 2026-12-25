@@ -54,7 +54,7 @@ export const PEOPLE = {
   absolute: { name: 'The Absolute', note: '', foe: 'absolute' },
   // ——— for the errands
   bus: P('Hob', 'the only one who knows', { shirt: '#6a5a4a', trousers: '#4a4a4a', hair: '#8a8078', leather: '#4a3a2a' }, { face: 'beard', wear: ['apron', 'cap', 'pads'] }),
-  mourner: P('Wistan', 'with a candle', { robe: '#5a4a6a', shirt: '#5a4a6a', trim: '#e8d8a0', hair: '#3a2a22' }, { face: 'pale', wear: ['robe', 'shawl', hair('crop')], arms: 'staff:novice', carry: 'staff' }),
+  mourner: P('Wistan', 'who comes every evening', { robe: '#5a4a6a', shirt: '#5a4a6a', trim: '#e8d8a0', hair: '#3a2a22' }, { face: 'pale', wear: ['robe', 'shawl', hair('crop')], arms: 'staff:novice', carry: 'staff' }),
   scholar: P('Doctor Et Al.', 'and others', { robe: '#3a3a5a', shirt: '#3a3a5a', trim: '#c8b070', hair: '#6a5a4a', hat: '#3a3a5a' }, { face: 'beard', wear: ['robe', 'belt', 'glasses', 'cap'] }),
   hiker: P('Desc', 'going down', { shirt: '#c86a3a', trousers: '#4a5a4a', hair: '#7a4a2a', leather: '#5a3a24' }, { face: 'beard', wear: ['vest', 'pads', 'cap', 'scarf'] }),
   clerkpin: P('Miss Tidy', 'needs a paperclip', { shirt: '#8a90a0', robe: '#6a7080', trousers: '#4a4a54', hair: '#3a3030', trim: '#c8ccd4' }, { face: 'pale', wear: ['skirt', hair('bun'), 'glasses'] }),

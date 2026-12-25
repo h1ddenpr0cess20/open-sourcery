@@ -436,6 +436,7 @@ void main() {
 export const DROP_VERTEX = `
 layout(location=0) in vec4 iAt; layout(location=1) in vec4 iColor; layout(location=2) in vec4 iLook; layout(location=3) in vec4 iWay;
 uniform mat4 uView; uniform mat4 uProjection; out vec2 vUv; flat out vec4 vColor; flat out vec4 vLook; out vec3 vWorld;
+out float vHigh; flat out float vSoft;
 void main() {
   int k = gl_VertexID; vec2 q = vec2(k == 1 || k == 3 ? 1.0 : -1.0, k >= 2 ? 1.0 : -1.0);
   vec4 v = uView * vec4(iAt.xyz, 1.0); float c = cos(iLook.z), s = sin(iLook.z); vec2 p = q;
@@ -443,11 +444,13 @@ void main() {
   if (iWay.w > 0.0 && speed > 0.001) { vec2 u = way.xy / speed; p = u * q.y * (1.0 + iWay.w) + vec2(-u.y, u.x) * q.x; }
   else if (iWay.w < 0.0) { v = uView * vec4(iAt.xyz + vec3(q.x * c - q.y * s, 0.0, q.x * s + q.y * c) * iAt.w, 1.0); p = vec2(0.0); }
   else p = vec2(q.x * c - q.y * s, q.x * s + q.y * c);
+  // (With a floor under it, given in place of a way to go: big washes thin out toward that, not to be cut off by the ground.)
+  vHigh = iAt.y + iAt.w * (p.x * uView[1].x + p.y * uView[1].y) - (iWay.w == 0.0 && iWay.x > 0.5 ? iWay.y : -1e5); vSoft = min(1.7, iAt.w * 0.45);
   v.xy += p * iAt.w; vUv = q; vColor = iColor; vLook = iLook; vWorld = iAt.xyz; gl_Position = uProjection * v;
 }`;
 /** iLook: shape, seed, turn, age (0 to 1). Shapes: 0 wash, 1 drop, 2 splat, 3 stroke, 4 spark, 5 ring, 6 leaf, 7 flake, 8 smoke, 9 a zero or a one, 10 star. */
 export const DROP_FRAGMENT = `
-in vec2 vUv; flat in vec4 vColor; flat in vec4 vLook; in vec3 vWorld; layout(location=0) out vec4 oColor; ${NOISE}
+in vec2 vUv; flat in vec4 vColor; flat in vec4 vLook; in vec3 vWorld; in float vHigh; flat in float vSoft; layout(location=0) out vec4 oColor; ${NOISE}
 void main() {
   int shape = int(vLook.x + 0.5); float seed = vLook.y * 37.0, age = vLook.w, r = length(vUv), an = atan(vUv.y, vUv.x), a = 0.0, dep = 1.0;
   float n = lump(vec3(vUv * 2.2, seed)) * 0.65 + lump(vec3(vUv * 6.0, seed + 5.0)) * 0.35;
@@ -462,7 +465,7 @@ void main() {
   else if (shape == 8) { a = smoothstep(1.0, 0.15, r + (n - 0.5) * 0.9) * 0.55; dep = 0.35 + 0.8 * n; }
   else if (shape == 9) { bool one = fract(seed) > 0.5; vec2 u = vUv * vec2(1.5, 1.0); a = one ? step(abs(u.x), 0.16 + 0.05 * n) * step(abs(u.y), 0.8) : smoothstep(0.17, 0.13, abs(length(u * vec2(1.35, 0.95)) - 0.62)); }
   else { float k = pow(abs(cos(an * 2.0)), 14.0); a = max(smoothstep(0.9 * k + 0.12, 0.7 * k, r), smoothstep(0.2, 0.1, r)); }
-  a *= vColor.a; if (a < 0.01) discard;
+  a *= vColor.a * smoothstep(0.0, 1.0, vHigh / max(vSoft, 1e-3) + (n - 0.5) * 0.9 * step(vHigh, 1e4)); if (a < 0.01) discard;
 #ifdef GOUACHE
   oColor = vec4(toSRGB(vColor.rgb * (0.9 + 0.2 * n)), a);
 #else
