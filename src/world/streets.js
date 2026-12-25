@@ -5,7 +5,7 @@
 const cottage = (s, o = {}) => [{ ...s, w: 5.8, d: 4.6, h: 2.75, floors: 1, front: 'w d w', back: 'w . w', left: 'w', right: '.', stack: { side: 'right' }, dormers: s.roof.type ? null : [{ x: -1.45 }, { x: 1.45, lit: false }], ...o, roof: { up: 2.5, ...s.roof, ...o.roof } }];
 /** A long house with a wing toward the street. */
 const ell = (s, o = {}) => [
-  { ...s, w: 6.2, d: 4.2, z: -0.85, h: 2.75, floors: 1, front: 'w1.55 d1.5 .3.15', back: 'w . w', left: 'w', right: '.', hood: false, stack: { side: 'left' }, attic: null, ...o, left: '.', roof: { up: 2.35, ...s.roof, ...o.roof } },
+  { ...s, w: 6.2, d: 4.2, z: -0.85, h: 2.75, floors: 1, front: 'w1.55 d1.5 .3.15', back: 'w . w', right: '.', hood: false, stack: { side: 'left' }, attic: null, ...o, left: '.', roof: { up: 2.35, ...s.roof, ...o.roof } },
   { ...s, x: 1.55, z: 1.45, w: 2.9, d: 2.5, h: 2.75, floors: 1, front: 'W', left: '.', right: 'w', back: '.', plainBack: true, attic: 'v', ...o, stack: null, chimney: null, dormers: null, roof: { up: 1.75, ...s.roof, ...o.roof, ridge: 'z', verge: [0.38, 0], over: 0.36 } }];
 /** Two floors, the upper one leaning out over the lower. */
 const jettied = (s, o = {}) => [

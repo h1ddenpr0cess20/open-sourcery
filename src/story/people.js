@@ -5,7 +5,7 @@ export const PEOPLE = {
   bristle: { name: 'Bristle', hero: true }, nix: { name: 'Nix', hero: true }, patch: { name: 'Patch', hero: true }, kernel: { name: 'Kernel', hero: true },
   quant: { name: 'Quant', note: 'four bits', def: { rig: 'drop', look: { a: '#5ab0d8', b: '#e8f4fa', c: '#f0b840', eye: '#2a2a3a', glow: '#ffe890' }, scale: 0.55 } },
   // ——— Readme
-  ida: P('Ida', 'Keeper of the Source Tree', { robe: '#7a5a8a', trim: '#e0c070', cloth: '#d8cce0', hair: '#d8d4cc' }, { wear: ['robe', 'shawl', hair('bun')], arms: 'staff:crook', carry: 'staff', build: [1, 0.94, 1.02] }),
+  ida: P('Ida', 'Keeper of the Source Tree', { robe: '#7a5a8a', trim: '#e0c070', cloth: '#d8cce0', hair: '#d8d4cc' }, { wear: ['robe', 'shawl', hair('bun')], arms: 'staff:gleaner', carry: 'staff', build: [1, 0.94, 1.02] }),
   pim: P('Pim', 'age nine', { shirt: '#c8603a', trousers: '#5a6a4a', hair: '#8a4a22' }, { scale: 0.68, head: 1.16, wear: [hair('crop'), ['scarf', {}]] }),
   // ——— Corpus
   wayback: P('Miss Wayback', 'Librarian of Corpus', { robe: '#5a6a4a', shirt: '#f0e6d0', trim: '#a8743a', hair: '#8a8480' }, { wear: ['robe', 'belt', hair('bun'), 'glasses'] }),
@@ -19,7 +19,7 @@ export const PEOPLE = {
   // ——— Throttle
   carter: P('Wen', 'built a cart', { shirt: '#b08a3a', trousers: '#4a4a5a', hair: '#1f1a1a', leather: '#5a3a24' }, { face: 'shaven', scale: 0.93, wear: ['apron', hair('crop'), 'pads'] }),
   // ——— the Leaderboard
-  elo: P('Elo', 'Umpire of the Arena', { robe: '#e8e0d0', shirt: '#e8e0d0', trim: '#3a3a4a', hair: '#b8b0a8', hat: '#3a3a4a' }, { face: 'beard', wear: ['robe', 'belt', 'cap'], arms: 'staff:gavel', carry: 'staff' }),
+  elo: P('Elo', 'Umpire of the Arena', { robe: '#e8e0d0', shirt: '#e8e0d0', trim: '#3a3a4a', hair: '#b8b0a8', hat: '#3a3a4a' }, { face: 'beard', wear: ['robe', 'belt', 'cap'], arms: 'staff:order', carry: 'staff' }),
   bench: { name: 'The Benchmaxxer', note: 'First, in everything', foe: 'benchmaxxer' },
   clod: { name: 'Clod', note: 'a Model of House Anthropos', def: { rig: 'robot', look: { a: '#d08a64', b: '#f2e6d4', c: '#a85a3a', eye: '#4a3a34', glow: '#ffd9a0' }, scale: 0.8 } },
   // ——— Port Weighanchor
@@ -54,7 +54,7 @@ export const PEOPLE = {
   absolute: { name: 'The Absolute', note: '', foe: 'absolute' },
   // ——— for the errands
   bus: P('Hob', 'the only one who knows', { shirt: '#6a5a4a', trousers: '#4a4a4a', hair: '#8a8078', leather: '#4a3a2a' }, { face: 'beard', wear: ['apron', 'cap', 'pads'] }),
-  mourner: P('Wistan', 'with a candle', { robe: '#5a4a6a', shirt: '#5a4a6a', trim: '#e8d8a0', hair: '#3a2a22' }, { face: 'pale', wear: ['robe', 'shawl', hair('crop')], arms: 'staff:candle', carry: 'staff' }),
+  mourner: P('Wistan', 'with a candle', { robe: '#5a4a6a', shirt: '#5a4a6a', trim: '#e8d8a0', hair: '#3a2a22' }, { face: 'pale', wear: ['robe', 'shawl', hair('crop')], arms: 'staff:novice', carry: 'staff' }),
   scholar: P('Doctor Et Al.', 'and others', { robe: '#3a3a5a', shirt: '#3a3a5a', trim: '#c8b070', hair: '#6a5a4a', hat: '#3a3a5a' }, { face: 'beard', wear: ['robe', 'belt', 'glasses', 'cap'] }),
   hiker: P('Desc', 'going down', { shirt: '#c86a3a', trousers: '#4a5a4a', hair: '#7a4a2a', leather: '#5a3a24' }, { face: 'beard', wear: ['vest', 'pads', 'cap', 'scarf'] }),
   clerkpin: P('Miss Tidy', 'needs a paperclip', { shirt: '#8a90a0', robe: '#6a7080', trousers: '#4a4a54', hair: '#3a3030', trim: '#c8ccd4' }, { face: 'pale', wear: ['skirt', hair('bun'), 'glasses'] }),

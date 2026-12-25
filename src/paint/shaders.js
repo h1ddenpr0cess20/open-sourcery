@@ -202,7 +202,7 @@ void main() {
   // Shadow is a glaze of its own color, over whatever is there.
   color *= mix(vec3(1.0), uShade, dark * 0.75 * (kind == 8 ? 0.4 : 1.0));
   // Where the paint is lifted to the paper: the glint on metal, the light in a gem.
-  if (kind == 6) color = mix(color, PAPER, 0.85 * smoothstep(0.86, 0.94, dot(reflect(-V, N), uSun) + (fine - 0.5) * 0.12));
+  if (kind == 6) color = mix(color, PAPER, 0.7 * smoothstep(0.93, 1.0, dot(reflect(-V, N), uSun) + (fine - 0.5) * 0.34));
   if (kind == 11) { float g = 0.5 + 0.5 * sin(uTime * 1.7 + seed * 7.0); color = mix(color, mix(PAPER, c, 0.25), smoothstep(0.45, 1.0, facing) * (0.55 + 0.25 * g)); color = max(color, base * 0.8 * (0.35 + uNight)); }
   if (figure) {
     // What spells have left on it.

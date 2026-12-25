@@ -7,7 +7,7 @@ import { createGL, INSTANCE } from './gl.js';
 import { hash, inverse, lin, lookAt, ortho, perspective, times, transform, unit } from './math.js';
 import * as S from './shaders.js';
 
-export const ROWS = 72, ROW = 256, PALETTE = 232, STAIN = 248, FLAGS = 251, SKIN = 252, BEARD = 253;
+export const ROWS = 72, ROW = 336, PALETTE = 232, STAIN = 248, FLAGS = 251, SKIN = 252, BEARD = 253;
 const SHADOW = 2048, REACH = 34, GRASS = 128;
 
 /** Value noise a lattice step a texel, four kinds at once, for the shaders to read. */

@@ -7,9 +7,9 @@ import { join, pack, simplify, weld } from './pack.mjs';
 /** What the engine colors with a texture, or draws in glass, has no flat color of its own: these are it. */
 const COLORS = [[/granite/, '#77747c'], [/walnut/, '#5b3a26'], [/ash/, '#c9a673'], [/pine/, '#b98d58'], [/eggshell/, '#7fd0c4'], [/spark/, '#f08a5a'], [/glass|jewel|gem/, '#8fd3e8'], [/ray skin/, '#e8e3d3']];
 const MAKE = {
-  staff: ['createStaff'], krystalSword: ['createKrystalSword'], krystalDagger: ['createKrystalDagger'], eggGreatsword: ['createMagicEggGreatsword'], eggDagger: ['createMagicEggDagger'],
+  krystalSword: ['createKrystalSword'], krystalDagger: ['createKrystalDagger'], eggGreatsword: ['createMagicEggGreatsword'], eggDagger: ['createMagicEggDagger'],
   giantSword: ['createMadnessGiantSword'], greatsword: ['createRegularGreatsword'], sword: ['createRegularSword'], dagger: ['createRegularDagger'], katana: ['createKatana'],
-  matthewsBlade: ['createMatthewsBlade'], spear: ['createSpear'], shield: ['createShield'], morningstar: ['createRegularMorningstar'], bananaSword: ['createBananaBroadsword'], bananaDagger: ['createBananaDagger'],
+  matthewsBlade: ['createMatthewsBlade'], spear: ['createSpear'], shield: ['createShield'], morningstar: ['createRegularMorningstar'], madnessMorningstar: ['createMadnessMorningstar'], marcsMorningstar: ['createMarcsMorningstar'], bananaSword: ['createBananaBroadsword'], bananaDagger: ['createBananaDagger'],
   graniteSword: ['createGraniteSword'], graniteDagger: ['createGraniteDagger'], bat: ['createBaseballBat'],
 };
 const out = {};

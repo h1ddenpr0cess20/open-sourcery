@@ -51,9 +51,10 @@ export function loose(f, { fine = 0.01, most = 0.3, P, ground = null, slack = 0 
 
 // ———————————————————————————————————————————————— everything there is
 export async function everything() {
-  const [{ STAVES, staffForm }, { RIGS, rigForm }, { PROPS, propForm }, { BUILDINGS }, { Form }, { Skeleton }, { FOES }, { PEOPLE }] = await Promise.all(['../src/figures/arms.js', '../src/figures/creatures.js', '../src/world/props.js', '../src/world/buildings.js', '../src/paint/form.js', 'madness-engine/models/rig', '../src/data/foes.js', '../src/story/people.js'].map((p) => import(p)));
+  const [{ STAVES, staffMesh, twigForm }, { RIGS, rigForm }, { PROPS, propForm }, { BUILDINGS }, { Form }, { Skeleton }, { FOES }, { PEOPLE }] = await Promise.all(['../src/figures/arms.js', '../src/figures/creatures.js', '../src/world/props.js', '../src/world/buildings.js', '../src/paint/form.js', 'madness-engine/models/rig', '../src/data/foes.js', '../src/story/people.js'].map((p) => import(p)));
   const out = [];
-  for (const n of Object.keys(STAVES)) out.push({ name: `staff ${n}`, form: () => staffForm(n), fine: 0.006 });
+  out.push({ name: 'staff twig', form: twigForm, fine: 0.006 });
+  for (const n of Object.keys(STAVES)) out.push({ name: `staff ${n}`, form: () => { const m = staffMesh(n); return { P: m.position, B: new Uint8Array(m.count * 4), I: m.index, C: m.color, M: m.mat, count: m.count }; }, fine: 0.006 });
   for (const n of Object.keys(PROPS)) for (let v = 0; v < PROPS[n].variants; v++) for (let l = 0; l < (PROPS[n].lodless || PROPS[n].small ? 1 : 2); l++) out.push({ name: `prop ${n} ${v}${l ? ' far' : ''}`, form: () => propForm(n, v, l), fine: 0.05, ground: 0.06, slack: 0.012, wind: true });
   for (const [n, b] of Object.entries(BUILDINGS)) out.push({ name: `building ${n}`, form: () => { const f = new Form(n.length * 13 + 5); b.make(f); return f; }, fine: 0.09, ground: 0.06, slack: 0.02, wind: !b.blocks, steam: n === 'hall' });
   const seen = new Set(), beasts = [...Object.values(FOES), ...Object.values(PEOPLE).map((p) => p.def)].filter((d) => d?.rig && d.rig !== 'human' && RIGS[d.rig]);
