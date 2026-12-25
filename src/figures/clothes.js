@@ -167,11 +167,12 @@ const PIECES = {
   /** A paper mask with somebody else's smile on it. */
   mask(f, { smile = true } = {}) { slot(f, 'cloth', K.paper).bone(B('head')).at([0, 1.625, 0.018], null, (q) => { q.sheet((u, v) => { const a = (u - 0.5) * 2.2, l = -1.0 + v * 2.0; return [Math.sin(a) * Math.cos(l * 0.8) * 0.128, Math.sin(l) * 0.150, Math.cos(a) * Math.cos(l * 0.62) * 0.155]; }, 12, 10); slot(q, 'ink').kind(K.brush); const w = (x, y) => [x, y, 0.158 * Math.cos(x * 5.2) * Math.cos(y * 2.6) + 0.004]; for (const m of [-1, 1]) q.stroke(w(m * 0.022, 0.035), w(m * 0.070, 0.045), 0.020, [0, 0, 1], smile ? 0.012 * m : 0); if (smile) { slot(q, 'mouth').kind(K.brush); q.stroke(w(-0.062, -0.040), w(0, -0.074), 0.017, [0, 0, 1]); q.stroke(w(0, -0.074), w(0.062, -0.040), 0.017, [0, 0, 1]); } }); return f; },
 };
+export const pieceForm = (name, options = {}) => PIECES[name](new Form(5), options);
 const cache = new Map();
 /** The mesh of piece `name` made as `options` say (made once). */
 export function piece(renderer, name, options = {}) {
   const key = name + JSON.stringify(options);
-  if (!cache.has(key)) cache.set(key, renderer.mesh(PIECES[name](new Form(5), options).done(), { outline: true }));
+  if (!cache.has(key)) cache.set(key, renderer.mesh(pieceForm(name, options).done(), { outline: true }));
   return cache.get(key);
 }
 /** `['robe', { hem: 0.2 }]` or `'belt'`, for each piece worn. */

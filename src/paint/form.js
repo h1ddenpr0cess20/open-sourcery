@@ -13,7 +13,7 @@ export class Form {
     this.P = []; this.N = []; this.C = []; this.M = []; this.U = []; this.B = []; this.W = []; this.I = [];
     this.m = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0]; this.stack = [];
     this.rand = random(seed); this.seed = seed;
-    this.c = [1, 1, 1]; this.k = K.cloth; this.s = 255; this.b = 0; this.sway = 0; this.vary = 0;
+    this.c = [1, 1, 1]; this.k = K.cloth; this.s = 255; this.b = 0; this.sway = 0; this.root = 0; this.vary = 0;
   }
   get count() { return this.P.length / 3; }
 
@@ -22,7 +22,8 @@ export class Form {
   kind(k) { this.k = typeof k === 'string' ? K[k] : k; return this; }
   slot(s) { this.s = s; return this; }
   bone(b) { this.b = b; return this; }
-  give(v) { this.sway = v; return this; }
+  /** How much the wind moves what is laid next; growing from nothing at the ground to all of it at `root` high, so that what is rooted stays so. */
+  give(v, root = 0) { this.sway = v; this.root = root; return this; }
   push() { this.stack.push(this.m.slice()); return this; }
   pop() { this.m = this.stack.pop(); return this; }
   /** Runs `make` in a frame of its own. */
@@ -46,7 +47,7 @@ export class Form {
     this.N.push(...unit([a * n[0] + b * n[1] + c * n[2], d * n[0] + e * n[1] + f * n[2], g * n[0] + h * n[1] + i * n[2]]));
     const q = this.vary ? 1 + (this.rand() - 0.5) * this.vary : 1, col = more?.color ? rgb(more.color) : this.c;
     this.C.push(clamp(col[0] * q), clamp(col[1] * q), clamp(col[2] * q), more?.a ?? 1);
-    this.M.push(this.s, this.k, clamp(more?.give ?? this.sway) * 255, 255);
+    this.M.push(this.s, this.k, clamp((more?.give ?? 1) * this.sway * (this.root ? clamp(this.P[this.P.length - 2] / this.root) : 1)) * 255, 255);
     this.U.push(u, w); this.B.push(more?.bone ?? this.b, 0, 0, 0); this.W.push(1, 0, 0, 0);
     return this.P.length / 3 - 1;
   }
@@ -58,7 +59,7 @@ export class Form {
   // ———————————— shapes
   /** A box, its middle at the origin (or `foot`, its underside), its corners knocked a little out of true by `wob`. `taper` narrows its top. */
   box(w, h, d, { foot = true, wob = 0.02, taper = 1, skew = 0 } = {}) {
-    const y0 = foot ? 0 : -h / 2, y1 = y0 + h, j = () => (this.rand() - 0.5) * 2 * wob * Math.min(w, h, d), P = [];
+    const y0 = foot ? 0 : -h / 2, y1 = y0 + h, j = () => (this.rand() - 0.5) * 2 * wob * Math.min(w, h, d, 1.2), P = [];
     for (const y of [y0, y1]) for (const [x, z] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const t = y === y1 ? taper : 1; P.push([(x * w * t) / 2 + j() + (y === y1 ? skew : 0), y + j(), (z * d * t) / 2 + j()]); }
     const [a, b, c, e, A, B, C, E] = P;
     return this.face([e, c, C, E]).face([b, a, A, B]).face([c, b, B, C]).face([a, e, E, A]).face([E, C, B, A]).face([a, b, c, e]);
@@ -108,10 +109,10 @@ export class Form {
     for (let i = 0; i < shape.length; i++) { const j = (i + 1) % shape.length, [a, c] = [shape[i], shape[j]]; this.face([[a[0], a[1], deep / 2], [a[0], a[1], -deep / 2], [c[0], c[1], -deep / 2], [c[0], c[1], deep / 2]]); }
     return this;
   }
-  /** A sheet `fn(u, v)` (each 0 to 1), seen from both sides. */
-  sheet(fn, nu = 6, nv = 8, { bone = null } = {}) {
+  /** A sheet `fn(u, v)` (each 0 to 1), seen from both sides. `give(u, v)` is how free of what it hangs from each part of it is. */
+  sheet(fn, nu = 6, nv = 8, { bone = null, give = null } = {}) {
     const base = this.count, e = 0.02;
-    for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const u = i / nu, v = j / nv, n = unit(cross(sub(fn(Math.min(1, u + e), v), fn(Math.max(0, u - e), v)), sub(fn(u, Math.min(1, v + e)), fn(u, Math.max(0, v - e))))); this.v(fn(u, v), n, u, v, bone ? { bone: bone(u, v) } : null); }
+    for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const u = i / nu, v = j / nv, n = unit(cross(sub(fn(Math.min(1, u + e), v), fn(Math.max(0, u - e), v)), sub(fn(u, Math.min(1, v + e)), fn(u, Math.max(0, v - e))))); this.v(fn(u, v), n, u, v, bone || give ? { bone: bone?.(u, v), give: give?.(u, v) } : null); }
     for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = base + j * (nu + 1) + i; this.quad(a, a + 1, a + nu + 2, a + nu + 1); }
     return this;
   }
@@ -120,6 +121,13 @@ export class Form {
     const was = this.k, a = this.rand(), wide = s * (0.85 + 0.4 * this.rand()), tall = s * (0.75 + 0.35 * this.rand()); this.k = K.leaf;
     const i = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, y]) => this.v(p, n, x * wide, y * tall, { a, color }));
     this.k = was; return this.quad(...i);
+  }
+  /** One stroke of the brush through all of `points`, `w` wide, lying on whatever faces `n` (one way, or one for each point). */
+  line(points, w, n = [0, 0, 1]) {
+    const was = this.k; this.k = K.brush; const base = this.count, last = points.length - 1, many = Array.isArray(n[0]);
+    for (let i = 0; i <= last; i++) { const t = i / last, q = many ? n[i] : n, side = unit(cross(q, sub(points[Math.min(last, i + 1)], points[Math.max(0, i - 1)]))), r = (w / 2) * (0.55 + 0.45 * Math.sin(Math.PI * (0.15 + 0.8 * t))); this.v(add(points[i], mul(side, -r)), unit(q), t, 0); this.v(add(points[i], mul(side, r)), unit(q), t, 1); }
+    for (let i = 0; i < last; i++) { const o = base + i * 2; this.quad(o, o + 2, o + 3, o + 1); }
+    this.k = was; return this;
   }
   /** A brush stroke lying on a form: from `a` to `b`, `w` wide, facing `n`. */
   stroke(a, b, w, n = [0, 0, 1], bend = 0) {

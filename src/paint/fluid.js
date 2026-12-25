@@ -12,7 +12,7 @@ export const takes = (c) => lin(c).map((v, i) => Math.min(2.4, -Math.log(Math.mi
 
 export function createFluid(ctx, common) {
   const { gl, program, texture, target, screen, floats } = ctx;
-  if (!floats) return { on: false, step() {}, splat() {}, push() {}, clear() {}, resize() {}, tex: null, busy: false };
+  if (!floats) return { on: false, follow() {}, step() {}, splat() {}, push() {}, clear() {}, resize() {}, tex: null, busy: false };
   const P = Object.fromEntries(Object.entries(FLUID).map(([k, f]) => [k, program(`fluid ${k}`, SCREEN_VERTEX.replace('uFar', '0.0'), f)]));
   const pair = (w, h, format) => { const make = () => { const t = texture(w, h, format); return { t, f: target([t]) }; }; let a = make(), b = make(); return { get read() { return a.t; }, get write() { return b.f; }, swap() { [a, b] = [b, a]; }, clear() { for (const q of [a, b]) { q.f.bind(); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); } }, free() { for (const q of [a, b]) { q.t.free(); q.f.free(); } } }; };
   let velocity, pressure, paint, curl, gather, aspect = 16 / 9, busy = 0;
@@ -29,7 +29,7 @@ export function createFluid(ctx, common) {
   const run = (p, to, values, size) => { to.bind(); p.use().set({ ...common(), uTexel: [1 / size.w, 1 / size.h], uAspect: aspect, ...values }); screen(); };
   const T = (t, unit) => ({ tex: t.tex, unit });
   const api = {
-    on: true,
+    on: true, pinned: false,
     get tex() { return paint?.read; },
     get busy() { return busy > 0; },
     resize,
@@ -49,6 +49,13 @@ export function createFluid(ctx, common) {
       run(P.push, velocity.write, { uFrom: T(velocity.read, 0), uAt: [x, y, size, 1.6], uWhat: [vx, vy, 0, 0] }, velocity.read);
       velocity.swap();
       busy = Math.max(busy, 6);
+    },
+    /** The view has moved: what was at `from` of the page is at `to`, `scale` times as big. The paint goes with it, not with the glass. */
+    follow(from, to, scale) {
+      if (!velocity || busy <= 0 || api.pinned || (Math.abs(scale - 1) < 1e-4 && Math.hypot(to.x - from.x, to.y - from.y) < 1e-5)) return;
+      if (scale < 0.3 || scale > 3.3 || Math.abs(to.x - 0.5) > 1.2 || Math.abs(to.y - 0.5) > 1.2) { api.clear(); return; }
+      gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST);
+      for (const q of [velocity, paint]) { run(P.follow, q.write, { uFrom: T(q.read, 0), uMoved: [from.x, from.y, to.x, to.y], uScale: scale }, q.read); q.swap(); }
     },
     /** Moves the paint on by `dt`. `fade` is how much of it is left after a second. */
     step(dt, { fade = 0.62, drip = 0.02 } = {}) {

@@ -3,6 +3,10 @@
  * paper as pigment is, so that half of it is a tint and twice of it a shade; it pools in blotches and dries with an edge, a second
  * wash is laid over the first where the form turns from the light, and it settles into the tooth of the paper. Here the whole world
  * takes it, and a last pass (COMPOSITE) treats the picture as wet paper does: edges darken, colors bleed, the border is left bare.
+ *
+ * The tooth of the paper belongs to the thing painted, and never to the screen (PAGE). Grain that is laid on the screen stays put when the
+ * view turns, and the world slides about beneath it like something seen through a dirty window. So nothing here that is not the page's own
+ * border may be looked up by gl_FragCoord. (test/paint.test.js holds it to that.)
  */
 
 export const NOISE = `
@@ -13,6 +17,22 @@ float lump(vec3 p) { return lump4(p).r; }
 vec3 toLinear(vec3 c) { return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(vec3(0.04045), c)); }
 vec3 toSRGB(vec3 c) { return mix(c * 12.92, 1.055 * pow(max(c, vec3(0.0)), vec3(1.0 / 2.4)) - 0.055, step(vec3(0.0031308), c)); }
 vec3 pigment(vec3 c, float depth) { return PAPER * exp(log(clamp(c / PAPER, vec3(0.012), vec3(1.0))) * max(depth, 0.0)); }
+`;
+
+/** The paper's tooth, on the surface at `p` (in its own space): always about as coarse to the eye, in sizes that fade each into the next as it is walked up to. */
+export const PAGE = `
+const mat3 ASKEW = mat3(0.36, 0.48, -0.80, -0.80, 0.60, 0.0, 0.48, 0.64, 0.60);
+float foot(vec3 dx, vec3 dy) {
+  // How much of the surface a pixel covers, between the longer way over it and the shorter.
+  float a = dot(dx, dx), b = dot(dy, dy), c = dot(dx, dy), s = 0.5 * (a + b), r = sqrt(max(0.25 * (a - b) * (a - b) + c * c, 0.0)), far = sqrt(s + r), near = sqrt(max(s - r, 0.0));
+  return max(sqrt(far * near), far * 0.55) * max(uPixel, 0.8);
+}
+// Two sizes of a noise, one gone over to the other. (Halfway over they cancel, in part: made up for.)
+vec4 sizes(vec3 p, float unit) {
+  float level = log2(max(unit, 1e-6)), l0 = floor(level), b = smoothstep(0.15, 0.85, level - l0); vec3 q = ASKEW * p * exp2(-l0); // (Askew, so that no wall or floor lies along the noise's own grid.)
+  return (mix(lump4(q), lump4(q * 0.5 + 17.3), b) - 0.5) / sqrt(b * b + (1.0 - b) * (1.0 - b)) + 0.5;
+}
+float toothOn(vec3 p) { float f = foot(dFdx(p), dFdy(p)); vec4 a = sizes(p, f * 2.8), b = sizes(p + 5.0, f * 6.5); return clamp(0.5 + 0.95 * (a.r - 0.5) + 0.35 * (a.g - 0.5) + 0.55 * (b.r - 0.5), 0.0, 1.0); }
 `;
 
 /** What every surface shares: the painter's light, the shadow washed over it, the air between, and where the land has lost its paint. */
@@ -52,7 +72,7 @@ export const SOLID_VERTEX = `
 layout(location=0) in vec3 aPos; layout(location=1) in vec4 aNor; layout(location=2) in vec4 aCol; layout(location=3) in vec4 aMat; layout(location=4) in vec2 aUv; layout(location=5) in vec4 aBone; layout(location=6) in vec4 aWeight;
 layout(location=7) in vec4 iX; layout(location=8) in vec4 iY; layout(location=9) in vec4 iZ; layout(location=10) in vec4 iTint; layout(location=11) in vec4 iMisc;
 uniform mat4 uView; uniform mat4 uProjection; uniform sampler2D uBones; uniform float uTime; uniform vec4 uWind; uniform vec3 uEye; uniform vec2 uLine;
-out vec3 vN; out vec3 vRest; out vec3 vWorld; out vec3 vView; out vec2 vUv; out vec4 vCol; flat out vec4 vMat; flat out vec4 vMisc; flat out vec4 vTint;
+out vec3 vN; out vec3 vPage; out vec3 vRest; out vec3 vWorld; out vec3 vView; out vec2 vUv; out vec4 vCol; flat out vec4 vMat; flat out vec4 vMisc; flat out vec4 vTint;
 void boneAt(int b, int row, float w, inout vec4 X, inout vec4 Y, inout vec4 Z) { if (w <= 0.0) return; X += w * texelFetch(uBones, ivec2(b * 3, row), 0); Y += w * texelFetch(uBones, ivec2(b * 3 + 1, row), 0); Z += w * texelFetch(uBones, ivec2(b * 3 + 2, row), 0); }
 void main() {
   vec3 p = aPos, n = aNor.xyz; int row = int(iMisc.y + 0.5), kind = int(aMat.y + 0.5);
@@ -75,7 +95,7 @@ void main() {
   }
 #ifdef OUTLINE
   float far = distance(world, uEye);
-  world += N * clamp(far * 0.0028, 0.006, 0.035) * (0.4 + aMat.w / 255.0) * uLine.x * mix(1.0, size, 0.25);
+  world += N * clamp(far * 0.0019, 0.004, 0.028) * (0.4 + aMat.w / 255.0) * uLine.x * mix(1.0, size, 0.25);
 #endif
   vec4 view = uView * vec4(world, 1.0);
   if (kind == 7) {
@@ -87,7 +107,7 @@ void main() {
     vec4 ahead = uView * vec4(N, 0.0); vec2 side = normalize(vec2(-ahead.y, ahead.x) + 1e-5);
     float half_ = clamp(-view.z * 0.0016, 0.0035, 0.012) * size; view.xy += side * (aUv.x * 2.0 - 1.0) * half_; view.z += 0.008;
   }
-  vN = N; vRest = aPos; vWorld = world; vView = view.xyz; vUv = uv; vCol = aCol; vMat = aMat; vMisc = iMisc; vTint = iTint;
+  vN = N; vPage = (aMat.y > 6.5 && aMat.y < 7.5 ? aPos + vec3(aUv, 0.0) : aPos); vRest = aPos; vWorld = world; vView = view.xyz; vUv = uv; vCol = aCol; vMat = aMat; vMisc = iMisc; vTint = iTint;
   gl_Position = uProjection * view;
 }`;
 
@@ -114,10 +134,10 @@ const F = (v) => (Number.isInteger(v) ? `${v}.0` : `${v}`);
 const TABLE = [0, 4, 8].map((o, i) => `const vec4 W${i}[${WASHES.length}] = vec4[${WASHES.length}](${WASHES.map((w) => `vec4(${w.slice(o, o + 4).map(F).join(',')})`).join(',')});`).join('\n');
 
 export const SOLID_FRAGMENT = `
-in vec3 vN; in vec3 vRest; in vec3 vWorld; in vec3 vView; in vec2 vUv; in vec4 vCol; flat in vec4 vMat; flat in vec4 vMisc; flat in vec4 vTint;
+in vec3 vN; in vec3 vPage; in vec3 vRest; in vec3 vWorld; in vec3 vView; in vec2 vUv; in vec4 vCol; flat in vec4 vMat; flat in vec4 vMisc; flat in vec4 vTint;
 layout(location=0) out vec4 oColor; layout(location=1) out vec4 oInfo;
 uniform sampler2D uBones; uniform sampler2DArray uFaces; uniform vec4 uPatch; uniform vec4 uPatchSize; uniform vec3 uMiddle; uniform vec2 uLine; uniform float uPixel; uniform float uClipY;
-${NOISE}${LIGHT}${TABLE}
+${NOISE}${PAGE}${LIGHT}${TABLE}
 vec3 paintAt(vec2 at, float layer, vec3 skin, vec3 beard) {
   vec3 q = texture(uFaces, vec3(at, layer)).rgb; vec3 t = q * q * 1.55;
   return clamp(t * mix(beard, skin, smoothstep(0.12, 0.36, dot(t, vec3(0.3, 0.5, 0.2)))), vec3(0.006), vec3(1.0));
@@ -125,7 +145,7 @@ vec3 paintAt(vec2 at, float layer, vec3 skin, vec3 beard) {
 void main() {
   int kind = int(vMat.y + 0.5), row = int(vMisc.y + 0.5); bool figure = vMisc.y > -0.5;
   float seed = vMisc.x;
-  vec3 at = vRest + seed * 1.37;
+  vec3 at = vRest + seed * 1.37; float tooth = toothOn(vPage + seed * 1.37);
 #ifdef OUTLINE
   if (kind == 7 || kind == 8 || kind == 9 || kind == 10 || kind == 15) discard;
   // The pen comes and goes.
@@ -133,7 +153,7 @@ void main() {
   if (pen < 0.34 + uLine.y) discard;
   if (vMisc.z > 0.0 && lump(at * 9.0 + 3.0) * 0.6 + lump(at * 23.0) * 0.4 < vMisc.z * 1.15) discard;
   float bare = painted(vWorld);
-  oColor = vec4(toSRGB(air(mix(vec3(0.10, 0.085, 0.09), vec3(0.32, 0.31, 0.33), 1.0 - bare), length(vView), vWorld.y)), 1.0); oInfo = vec4(0.03, 0.0, 0.0, 0.0);
+  oColor = vec4(toSRGB(air(mix(vec3(0.10, 0.085, 0.09), vec3(0.12, 0.118, 0.13), 1.0 - bare), length(vView), vWorld.y)), 1.0); oInfo = vec4(0.03, 0.0, 0.0, tooth);
   return;
 #else
   vec4 A = W0[kind], B = W1[kind], C = W2[kind];
@@ -149,12 +169,11 @@ void main() {
   vec3 N = normalize(vN); if (!gl_FrontFacing && kind != 7) N = -N;
   float slot = vMat.x;
   vec3 base = slot < 100.0 && figure ? texelFetch(uBones, ivec2(232 + int(slot + 0.5), row), 0).rgb : toLinear(vCol.rgb) * vTint.rgb;
-  if (kind == 10) { oColor = vec4(toSRGB(base), 1.0); oInfo = vec4(0.03, 0.0, 0.0, 0.0); return; }
+  if (kind == 10) { oColor = vec4(toSRGB(base), 1.0); oInfo = vec4(0.03, 0.0, 0.0, tooth); return; }
   float grain = kind == 12 || kind == 5 ? 0.45 : 1.0;
   vec4 broad4 = lump4(at * 3.1 * grain + 3.0), fine4 = lump4(at * 11.0 * grain + 11.0);
   float broad = broad4.r, fine = fine4.r, grit = lump(at * 42.0);
   float blotch = broad * 0.6 + fine * 0.28 + grit * 0.12;
-  vec2 px = gl_FragCoord.xy / uPixel; float tooth = texture(uPaper, px / 512.0).r;
   vec3 V = normalize(uEye - vWorld); float facing = dot(N, V);
   float rim = facing / max(fwidth(facing), 1e-4);
   float edge = (1.0 - smoothstep(0.8, 4.5, rim)) * step(0.0, facing) * (kind == 7 || kind == 12 ? 0.0 : 1.0);
@@ -182,7 +201,6 @@ void main() {
   } else color = pigment(c, depth);
   // Shadow is a glaze of its own color, over whatever is there.
   color *= mix(vec3(1.0), uShade, dark * 0.75 * (kind == 8 ? 0.4 : 1.0));
-  color *= 1.0 + 0.10 * (tooth - texture(uPaper, (px + vec2(1.6, -1.6)) / 512.0).r);
   // Where the paint is lifted to the paper: the glint on metal, the light in a gem.
   if (kind == 6) color = mix(color, PAPER, 0.85 * smoothstep(0.86, 0.94, dot(reflect(-V, N), uSun) + (fine - 0.5) * 0.12));
   if (kind == 11) { float g = 0.5 + 0.5 * sin(uTime * 1.7 + seed * 7.0); color = mix(color, mix(PAPER, c, 0.25), smoothstep(0.45, 1.0, facing) * (0.55 + 0.25 * g)); color = max(color, base * 0.8 * (0.35 + uNight)); }
@@ -203,13 +221,13 @@ void main() {
   if (figure) p = max(p, 0.92 * step(0.5, texelFetch(uBones, ivec2(251, row), 0).a)); else if (vMisc.y < -1.5) p = max(p, 0.92);
   float line = kind == 7 ? 0.0 : dark * 0.16;
   // Bare paper: an outline of itself in pencil, hatched where it would be dark.
-  float hatch = smoothstep(0.55, 0.7, fract((gl_FragCoord.x + gl_FragCoord.y) / (6.0 * uPixel) + fine * 0.4));
+  float hatch = smoothstep(0.55, 0.7, fract((vPage.x + vPage.y + vPage.z * 0.7) * 11.0 + fine * 0.4));
   vec3 blank = PAPER * (1.0 - line * hatch - 0.05 * dark) * (0.97 + 0.05 * tooth);
   float wet = p * (1.0 - p) * 4.0;
   color = mix(blank, color * (1.0 - 0.25 * wet), p);
   color = air(color, length(vView), vWorld.y);
   oColor = vec4(toSRGB(color), 1.0);
-  oInfo = vec4(fract(seed * 0.618 + float(kind) * 0.137 + (figure ? slot * 0.071 : dot(vCol.rgb, vec3(1.3, 2.7, 0.9)) * 0.5)) * 0.9 + 0.08, C.z * (0.35 + 0.65 * (1.0 - p) + 0.0), C.w, 1.0);
+  oInfo = vec4(fract(seed * 0.618 + float(kind) * 0.137 + (figure ? slot * 0.071 : dot(vCol.rgb, vec3(1.3, 2.7, 0.9)) * 0.5)) * 0.9 + 0.08, C.z * (0.35 + 0.65 * (1.0 - p) + 0.0), C.w, tooth);
 #endif
 }`;
 
@@ -234,7 +252,7 @@ void main() {
 }`;
 export const GROUND_FRAGMENT = `
 in vec3 vWorld; in vec3 vView; layout(location=0) out vec4 oColor; layout(location=1) out vec4 oInfo;
-uniform sampler2D uGround; uniform sampler2D uStains; uniform vec4 uStainAt; uniform float uPixel; ${NOISE}${LIGHT}${LAND_COMMON.replace('uniform float uWorld; ', '')}
+uniform sampler2D uGround; uniform sampler2D uStains; uniform vec4 uStainAt; uniform float uPixel; ${NOISE}${PAGE}${LIGHT}${LAND_COMMON.replace('uniform float uWorld; ', '')}
 void main() {
   float far = length(vView);
   vec3 N = slope(vWorld.xz);
@@ -243,7 +261,7 @@ void main() {
   vec2 off = (vec2(mid.r, mid.g) - 0.5) * 4.6 + (vec2(small.r, small.g) - 0.5) * 1.5;
   vec4 g = texture(uGround, (vWorld.xz + off) / uWorld + 0.5);
   vec3 base = toLinear(g.rgb);
-  vec2 px = gl_FragCoord.xy / uPixel; float tooth = texture(uPaper, px / 512.0).r;
+  float tooth = toothOn(vWorld);
   float near = 1.0 - smoothstep(14.0, 60.0, far);
   float blotch = big.r * 0.45 + mid.r * 0.35 + small.r * 0.2;
   float nl = dot(N, uSun) + (mid.g - 0.5) * 0.3;
@@ -268,7 +286,6 @@ void main() {
     vec3 spilt = toLinear(stain.rgb); float amount = length(1.0 - spilt);
     color *= mix(vec3(1.0), spilt, uStainAt.w);
   }
-  color *= 1.0 + 0.08 * (tooth - texture(uPaper, (px + vec2(1.6, -1.6)) / 512.0).r);
   // The damp edge of the sea.
   float shore = smoothstep(1.1, 0.15, vWorld.y + (mid.r - 0.5) * 0.8); color = mix(color, color * vec3(0.72, 0.66, 0.60), shore * 0.7);
   float p = painted(vWorld), wet = p * (1.0 - p) * 4.0;
@@ -277,7 +294,7 @@ void main() {
   vec3 blank = PAPER * (0.985 - 0.13 * contour * smoothstep(160.0, 20.0, far) * step(0.35, small.b) - 0.10 * hatch - 0.05 * dark + 0.05 * (tooth - 0.5));
   color = mix(blank, color * (1.0 - 0.3 * wet), p);
   color = air(color, far, vWorld.y);
-  oColor = vec4(toSRGB(color), 1.0); oInfo = vec4(0.02, 0.12, 1.0, 1.0);
+  oColor = vec4(toSRGB(color), 1.0); oInfo = vec4(0.02, 0.12, 1.0, tooth);
 }`;
 
 export const GRASS_VERTEX = `
@@ -321,7 +338,7 @@ void main() {
   vec3 color = pigment(c, depth + thrown * 0.35) * mix(vec3(1.0), uShade, thrown * 0.7);
   float p = painted(vWorld); if (p < 0.5) discard;
   color = air(color, length(vView), vWorld.y);
-  oColor = vec4(toSRGB(color), 1.0); oInfo = vec4(0.02, 0.0, 0.4, 1.0);
+  oColor = vec4(toSRGB(color), 1.0); oInfo = vec4(0.02, 0.0, 0.4, n);
 }`;
 
 export const WATER_VERTEX = `
@@ -330,10 +347,10 @@ void main() { vec2 q = vec2(gl_VertexID == 1 ? 3.0 : -1.0, gl_VertexID == 2 ? 3.
 export const WATER_FRAGMENT = `
 in vec3 vWorld; in vec4 vClip; layout(location=0) out vec4 oColor;
 uniform sampler2D uScene; uniform sampler2D uDepth; uniform mat4 uProjection; uniform mat4 uView; uniform vec2 uNearFar; uniform vec3 uWater; uniform vec3 uDeep; uniform vec2 uSize; uniform vec3 uSkyLow; uniform float uPixel;
-${NOISE}${LIGHT}${LAND_COMMON.replace('uniform float uWorld; ', '')}
+${NOISE}${PAGE}${LIGHT}${LAND_COMMON.replace('uniform float uWorld; ', '')}
 float eyeDepth(float d) { float z = d * 2.0 - 1.0; return 2.0 * uNearFar.x * uNearFar.y / (uNearFar.y + uNearFar.x - z * (uNearFar.y - uNearFar.x)); }
 void main() {
-  vec2 uv = gl_FragCoord.xy / uSize; float far = vClip.w, there = eyeDepth(texture(uDepth, uv).r);
+  vec2 uv = vClip.xy / vClip.w * 0.5 + 0.5; float tooth = toothOn(vWorld), far = vClip.w, there = eyeDepth(texture(uDepth, uv).r);
   if (there < far) discard;
   float bed = max(abs(vWorld.x), abs(vWorld.z)) > uWorld * 0.5 ? -12.0 : height(vWorld.xz), deep = vWorld.y - bed;
   float t = uTime * 0.35;
@@ -362,7 +379,7 @@ void main() {
   float line = 1.0 - smoothstep(0.0, 0.10, abs(lap - 0.30)); color = mix(color, color * color * 1.1, line * 0.45);
   float foam = 1.0 - smoothstep(0.10, 0.20, lap); color = mix(color, PAPER, foam * 0.85);
   float thrown = shadowed(vWorld, vec3(0.0, 1.0, 0.0), (a.r - 0.5) * 1.6); color *= mix(vec3(1.0), uShade, thrown * 0.5);
-  color *= 1.0 + 0.25 * (texture(uPaper, gl_FragCoord.xy / uPixel / 512.0).r - 0.5);
+  color *= 1.0 + 0.25 * (tooth - 0.5);
   float pt = painted(vWorld); vec3 blank = PAPER * (0.97 - 0.12 * smoothstep(0.62, 0.64, b.a)); color = mix(blank, color, pt);
   color = air(color, far, 0.0);
   oColor = vec4(toSRGB(color), 1.0);
@@ -374,12 +391,12 @@ export const SCREEN_VERTEX = `out vec2 vUv; void main() { vec2 q = vec2(gl_Verte
 export const SKY_FRAGMENT = `
 in vec2 vUv; layout(location=0) out vec4 oColor; layout(location=1) out vec4 oInfo;
 uniform mat4 uUnproject; uniform vec3 uTop; uniform vec3 uMid; uniform vec3 uLow; uniform vec3 uGlow; uniform vec4 uCloud; uniform vec3 uHill; uniform vec4 uSunLook; uniform float uPixel; uniform float uBlank;
-${NOISE}${LIGHT}
+${NOISE}${PAGE}${LIGHT}
 float fbm(vec3 p) { return lump(p) * 0.5 + lump(p * 2.1 + 3.0) * 0.27 + lump(p * 4.3 + 9.0) * 0.15 + lump(p * 9.1 + 1.0) * 0.08; }
 float ridge(float a, float k, float s) { return lump(vec3(cos(a) * k, sin(a) * k, s)) * 0.6 + lump(vec3(cos(a) * k * 2.7, sin(a) * k * 2.7, s + 4.0)) * 0.28 + lump(vec3(cos(a) * k * 7.0, sin(a) * k * 7.0, s + 8.0)) * 0.12; }
 void main() {
   vec4 q = uUnproject * vec4(vUv * 2.0 - 1.0, 1.0, 1.0); vec3 d = normalize(q.xyz / q.w - uEye);
-  float up = d.y, a = atan(d.x, d.z); vec2 px = gl_FragCoord.xy / uPixel; float tooth = texture(uPaper, px / 512.0).r;
+  float up = d.y, a = atan(d.x, d.z), tooth = toothOn(d);
   vec3 at = vec3(d.x, d.y * 1.8, d.z) * 3.0;
   float drift = uTime * 0.012;
   float run = fbm(at * 1.1 + vec3(drift, 0.0, 3.0)), pool = fbm(at * 2.3 + 20.0);
@@ -409,9 +426,8 @@ void main() {
     color = mix(color, painted_, in_ * 0.92);
   }
   color = mix(color, uHaze, smoothstep(0.02, -0.06, up));
-  color *= 1.0 + 0.14 * (tooth - texture(uPaper, (px + vec2(1.6, -1.6)) / 512.0).r);
   color = mix(color, PAPER * (0.97 + 0.05 * tooth), uBlank * (0.85 + 0.15 * smoothstep(0.3, 0.6, run)));
-  oColor = vec4(toSRGB(color), 1.0); oInfo = vec4(0.0, 0.0, 0.6, 0.0);
+  oColor = vec4(toSRGB(color), 1.0); oInfo = vec4(0.0, 0.0, 0.6, tooth);
 }`;
 
 // ———————————————————————————————————————————————— loose paint: drops, strokes, blooms
@@ -488,15 +504,18 @@ void main() { int k = gl_VertexID; vec2 q = vec2(k == 1 || k == 3 ? 1.0 : -1.0, 
 export const COMPOSITE = `
 in vec2 vUv; out vec4 oColor;
 uniform sampler2D uScene; uniform sampler2D uInfo; uniform sampler2D uDepth; uniform sampler2D uWet; uniform vec2 uSize; uniform vec2 uNearFar; uniform float uPixel; uniform float uTime;
-uniform vec4 uPage; uniform vec4 uMood; uniform vec4 uReveal; uniform float uWetOn; uniform vec3 uGrade;
-${NOISE}
+uniform vec4 uPage; uniform vec4 uMood; uniform vec4 uReveal; uniform float uWetOn; uniform vec3 uGrade; uniform mat4 uUnproject; uniform vec3 uEye; uniform float uFoot;
+${NOISE}${PAGE}
 float eyeDepth(vec2 uv) { float z = texture(uDepth, uv).r * 2.0 - 1.0; return 2.0 * uNearFar.x * uNearFar.y / (uNearFar.y + uNearFar.x - z * (uNearFar.y - uNearFar.x)); }
 vec3 S(vec2 uv, float l) { return textureLod(uScene, uv, l).rgb; }
 void main() {
   vec2 e = uPixel / uSize, px = gl_FragCoord.xy / uPixel;
-  vec4 paper = texture(uPaper, px / 512.0), slow = texture(uPaper, px / 2300.0 + 0.37);
-  // The hand is not steady, and the paper not flat.
-  vec2 uv = vUv + ((slow.gb - 0.5) * 5.0 + (paper.gb - 0.5) * 1.7) * e * uPage.z;
+  vec4 paper = texture(uPaper, px / 512.0); // (The sheet itself: for the border, and nothing inside it.)
+  // Where in the world this is: the hand's unsteadiness and the drying of the washes are places there, too.
+  float deep = eyeDepth(vUv); for (int k = 0; k < 4; k++) deep = min(deep, eyeDepth(vUv + vec2(k < 2 ? -3.5 : 3.5, k == 0 || k == 2 ? -3.5 : 3.5) * e)); // (By the edge of a thing, the thing's own: both sides of an edge must waver as one.)
+  vec4 q0 = uUnproject * vec4(vUv * 2.0 - 1.0, 0.9, 1.0); vec3 ray = normalize(q0.xyz / q0.w - uEye), here = uEye + ray * min(deep, 1400.0);
+  float unit = min(deep, 1400.0) * uFoot; vec4 slow = sizes(here, unit * 120.0), mid = sizes(here + 3.0, unit * 26.0);
+  vec2 uv = vUv + ((slow.gb - 0.5) * 3.4 + (mid.gb - 0.5) * 2.2) * e * uPage.z;
   // A small brush: of four corners round here, the evenest one's color.
   vec3 best = vec3(0.0); float least = 1e9;
   for (int k = 0; k < 4; k++) {
@@ -511,24 +530,26 @@ void main() {
   vec3 gx = S(uv + vec2(1.8, 0.0) * e, 0.7) - S(uv - vec2(1.8, 0.0) * e, 0.7), gy = S(uv + vec2(0.0, 1.8) * e, 0.7) - S(uv - vec2(0.0, 1.8) * e, 0.7);
   float grad = length(gx) + length(gy); float lum = dot(c, vec3(0.3, 0.55, 0.15)), around = dot(soft, vec3(0.3, 0.55, 0.15));
   float density = 1.0 + uPage.x * min(grad * 1.05, 0.62) * smoothstep(-0.02, 0.05, around - lum + 0.03);
-  vec4 info = texture(uInfo, uv);
-  density += (paper.r - 0.5) * (0.35 + 0.45 * info.b) * (1.0 - lum * 0.35) + (slow.r - 0.5) * 0.13 + (slow.b - 0.5) * 0.34;
+  vec4 info = texture(uInfo, uv); float tooth = info.a;
+  density += (tooth - 0.5) * (0.35 + 0.45 * info.b) * (1.0 - lum * 0.35) + (slow.r - 0.5) * 0.13 + (slow.b - 0.5) * 0.34;
   c = toLinear(c); c = PAPER * pow(clamp(c / PAPER, vec3(0.004), vec3(1.12)), vec3(density));
   // Pencil and pen, where one thing stops before another.
   float id = info.r, ink = info.g, z = eyeDepth(uv), line = 0.0; vec2 o = e * (0.9 + 0.5 * slow.g);
   vec4 r1 = texture(uInfo, uv + vec2(o.x, 0.0)), r2 = texture(uInfo, uv + vec2(0.0, o.y)), r3 = texture(uInfo, uv - vec2(o.x, 0.0)), r4 = texture(uInfo, uv - vec2(0.0, o.y));
   float zd = abs(eyeDepth(uv + vec2(o.x, 0.0)) + eyeDepth(uv - vec2(o.x, 0.0)) - 2.0 * z) + abs(eyeDepth(uv + vec2(0.0, o.y)) + eyeDepth(uv - vec2(0.0, o.y)) - 2.0 * z);
+  // (On the nearer thing's own edge, not round about it.)
+  float front = min(min(eyeDepth(uv + vec2(o.x, 0.0)), eyeDepth(uv - vec2(o.x, 0.0))), min(eyeDepth(uv + vec2(0.0, o.y)), eyeDepth(uv - vec2(0.0, o.y))));
   float near = 1.0 - smoothstep(25.0, 130.0, z); float top = max(max(ink, max(r1.g, r2.g)), max(r3.g, r4.g));
   line = max(smoothstep(0.05, 0.22, zd / z * 2.2) , step(0.02, abs(r1.r - id) + abs(r2.r - id) + abs(r3.r - id) + abs(r4.r - id)) * 0.75) * top;
-  float hand = texture(uPaper, px / 900.0 + 0.11).g; line *= smoothstep(0.36, 0.6, hand + 0.12 * paper.r) * mix(0.25, 1.0, near) * uPage.y;
+  float hand = mid.r * 0.55 + slow.a * 0.45; line *= smoothstep(0.36, 0.6, hand + 0.12 * tooth) * mix(0.25, 1.0, near) * uPage.y * smoothstep(0.90, 0.985, front / z);
   c = mix(c, c * vec3(0.30, 0.26, 0.28), clamp(line, 0.0, 1.0) * 0.75);
   // The wet paint thrown on the page itself: cyan, magenta, yellow taken from the light, and white laid over.
   if (uWetOn > 0.5) {
-    vec2 w = vUv + (paper.gb - 0.5) * e * 7.0; vec4 q = texture(uWet, w); vec2 t = vec2(1.0) / vec2(textureSize(uWet, 0));
+    vec2 w = vUv + (mid.gb - 0.5) * e * 7.0; vec4 q = texture(uWet, w); vec2 t = vec2(1.0) / vec2(textureSize(uWet, 0));
     vec4 qx = texture(uWet, w + vec2(t.x * 1.5, 0.0)) - texture(uWet, w - vec2(t.x * 1.5, 0.0)), qy = texture(uWet, w + vec2(0.0, t.y * 1.5)) - texture(uWet, w - vec2(0.0, t.y * 1.5));
     float g = length(qx.rgb) + length(qy.rgb), much = max(q.r, max(q.g, q.b));
-    vec3 take = q.rgb * (0.75 + 0.7 * paper.r) * (1.0 + 1.1 * smoothstep(0.02, 0.5, g) * (1.0 - smoothstep(0.5, 1.6, much)));
-    c *= exp(-take * 1.55); c = mix(c, PAPER * 1.04, clamp(q.a * (0.85 + 0.3 * paper.r), 0.0, 0.97));
+    vec3 take = q.rgb * (0.75 + 0.7 * tooth) * (1.0 + 1.1 * smoothstep(0.02, 0.5, g) * (1.0 - smoothstep(0.5, 1.6, much)));
+    c *= exp(-take * 1.55); c = mix(c, PAPER * 1.04, clamp(q.a * (0.85 + 0.3 * tooth), 0.0, 0.97));
   }
   c = mix(vec3(dot(c, vec3(0.25, 0.6, 0.15))), c, uMood.x) * uGrade;
   // The border, where the painter stopped.
@@ -543,7 +564,7 @@ void main() {
   }
   vec3 bare = PAPER * (0.985 + 0.045 * (paper.r - 0.5)); c = mix(bare, c, page);
   // The sheet, lit from the side.
-  float rise = paper.a - texture(uPaper, (px + vec2(-1.3, 1.3)) / 512.0).a; c *= 1.0 + 0.16 * rise;
+  float rise = mix(paper.a - texture(uPaper, (px + vec2(-1.3, 1.3)) / 512.0).a, tooth - texture(uInfo, uv + vec2(-1.3, 1.3) * e).a, page); c *= 1.0 + 0.16 * rise;
   c = mix(c, uReveal.w > 0.0 ? PAPER : vec3(0.02, 0.018, 0.03), abs(uReveal.w));
   c *= 1.0 - uMood.y * dot(vUv - 0.5, vUv - 0.5);
   oColor = vec4(toSRGB(c), 1.0);
@@ -555,6 +576,7 @@ const FLUID_HEAD = 'in vec2 vUv; out vec4 oOut; uniform vec2 uTexel;\n';
 export const FLUID = {
   push: `${FLUID_HEAD}uniform sampler2D uFrom; uniform vec4 uAt; uniform vec4 uWhat; uniform float uAspect; void main() { vec2 p = (vUv - uAt.xy) * vec2(uAspect, 1.0); float r = dot(p, p) / (uAt.z * uAt.z); oOut = texture(uFrom, vUv) + exp(-r * uAt.w) * uWhat; }`,
   splat: `${FLUID_HEAD}${NOISE}uniform sampler2D uFrom; uniform vec4 uAt; uniform vec4 uWhat; uniform float uAspect; void main() { vec2 p = (vUv - uAt.xy) * vec2(uAspect, 1.0); float r = length(p) / uAt.z, a = atan(p.y, p.x), arms = lump(vec3(cos(a) * 2.4, sin(a) * 2.4, uAt.w * 41.0)) * 0.7 + lump(vec3(cos(a) * 6.0, sin(a) * 6.0, uAt.w * 41.0)) * 0.3; float e = 0.35 + 0.85 * arms; float d = smoothstep(e, e * 0.55, r); d = max(d, smoothstep(0.80, 0.86, lump(vec3(p / uAt.z * 4.5, uAt.w * 20.0))) * step(r, 1.35) * 0.8); vec4 was = texture(uFrom, vUv); oOut = was + d * uWhat * (0.75 + 0.5 * lump(vec3(p / uAt.z * 3.0, 3.0))); oOut = min(oOut, vec4(3.0, 3.0, 3.0, 1.4)); }`,
+  follow: `${FLUID_HEAD}uniform sampler2D uFrom; uniform vec4 uMoved; uniform float uScale; void main() { vec2 at = (vUv - uMoved.zw) / uScale + uMoved.xy; oOut = texture(uFrom, at) * step(abs(at.x - 0.5), 0.5) * step(abs(at.y - 0.5), 0.5); }`,
   carry: `${FLUID_HEAD}${NOISE}uniform sampler2D uFrom; uniform sampler2D uVelocity; uniform float uStep; uniform vec4 uKeep; uniform float uAspect; void main() { vec2 v = texture(uVelocity, vUv).xy; vec2 at = vUv - uStep * v * vec2(1.0 / uAspect, 1.0) * uKeep.w; float g = uKeep.z > 0.0 ? 0.65 + 0.7 * texture(uPaper, vUv * vec2(uAspect, 1.0) * 1.7).r : 1.0; vec4 q = texture(uFrom, mix(vUv, at, g)); oOut = q * vec4(vec3(uKeep.x), uKeep.y); }`,
   curl: `${FLUID_HEAD}uniform sampler2D uVelocity; void main() { float l = texture(uVelocity, vUv - vec2(uTexel.x, 0.0)).y, r = texture(uVelocity, vUv + vec2(uTexel.x, 0.0)).y, b = texture(uVelocity, vUv - vec2(0.0, uTexel.y)).x, t = texture(uVelocity, vUv + vec2(0.0, uTexel.y)).x; oOut = vec4(0.5 * (r - l - t + b), 0.0, 0.0, 1.0); }`,
   swirl: `${FLUID_HEAD}uniform sampler2D uVelocity; uniform sampler2D uCurl; uniform float uStep; uniform float uAmount; void main() { float l = texture(uCurl, vUv - vec2(uTexel.x, 0.0)).x, r = texture(uCurl, vUv + vec2(uTexel.x, 0.0)).x, b = texture(uCurl, vUv - vec2(0.0, uTexel.y)).x, t = texture(uCurl, vUv + vec2(0.0, uTexel.y)).x, c = texture(uCurl, vUv).x; vec2 f = vec2(abs(t) - abs(b), abs(l) - abs(r)); f = f / (length(f) + 1e-4) * uAmount * c; oOut = vec4(clamp(texture(uVelocity, vUv).xy + f * uStep, -6.0, 6.0), 0.0, 1.0); }`,
