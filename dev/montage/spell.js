@@ -1,8 +1,8 @@
 /**
  * What happens, and when: the one list that the wizard, the paint, the cuts, the colors and the sound are all read from. Nothing here draws.
  *
- * It has no end. A trip starts small, on bare paper, gets stranger, goes off all at once, and is quiet; then another is made up, with other
- * sigils, other views, other colors and another tune. All of it comes from a seed, so the same seed is the same film.
+ * It has no end. A lap starts small, goes through every scene there is, throws everything at once, and is quiet; then another is made up, in
+ * another order, with other sigils, blows and sides. All of it comes from a seed, so the same seed is the same film.
  *
  * The rite: he paints a sigil on the air, a quarter of it at a time; when it is whole it is thrown, on the beat, and breaks.
  */
@@ -18,24 +18,14 @@ export const PIGS = ['cad', 'cer', 'gam', 'vir', 'pay', 'tit'];
 const LINES = Object.fromEntries(Object.keys(SIGILS).map((s) => [s, even(SIGILS[s], 97)]));
 export const lineOf = (sigil) => LINES[sigil];
 
-/** The scenes that may come up (montage.js and main.js have them), and how many bars each is. */
-export const PLAIN = { face: 1, giant: 1, six: 1, through: 1, staff: 1, three: 1, cutup: 1, roam: 1, pan: 1, close: 1, orbit: 2 };
-export const TRIPPY = { fall: 2, halves: 1, spokes: 1, rings: 2, tiles: 2, stairs: 2, roam: 2, prints: 1, orbit: 2 };
-const LOUD = ['cutup', 'face', 'giant', 'spokes', 'halves', 'prints', 'six'];
-/** Those so near that quick work would only flicker. */
-const NEAR = ['face', 'giant', 'staff', 'close', 'three'];
-/** What the paint behind him does (trip.js draws them): 0 is bare paper. */
-export const GROUNDS = { paper: 0, marble: 1, spiral: 2, tunnel: 3, oil: 4, petals: 5, hills: 6, weave: 7 };
-/** Posters' colors, five at a time. */
-export const INKS = [
-  ['#ff2e88', '#ff8a00', '#ffd500', '#00a896', '#3b1fa8'], ['#10239e', '#00b4f0', '#f7efd6', '#ff3d7f', '#ffb000'], ['#5a0f8a', '#ff4fc8', '#19d8a8', '#fff04a', '#ff5a1f'], ['#0c5a46', '#8edc00', '#ffe600', '#ff3f3f', '#ff9edb'],
-  ['#1d1140', '#7b2cff', '#ff2fa8', '#ff9f1c', '#3de4f5'], ['#e3170a', '#ffb627', '#f7efd6', '#1b6ca8', '#0a2342'], ['#00695c', '#f7efd6', '#f4511e', '#8e24aa', '#fdd835'], ['#c2185b', '#4527a0', '#00acc1', '#c0ca33', '#f7efd6'],
-];
-const TUNES = ['coven', 'covenfight', 'battle', 'boss', 'festival', 'dust', 'march'];
+/** The scenes that may come up (main.js and montage.js have them), and how many bars each is. A lap has every one of them, in another order. */
+export const SCENES = { face: 1, giant: 1, six: 1, through: 1, cutup: 1, fall: 2, staff: 1, three: 1, halves: 1, spokes: 1, pan: 1, close: 1 };
+/** Those that fill the page. Loud and not go by turns, as far as they can. */
+const LOUD = ['face', 'giant', 'cutup', 'staff', 'close', 'halves'];
 
 export function createScore(seed = 1) {
-  const roll = dice(seed), pick = (l) => l[Math.floor(roll() * l.length) % l.length], shuffle = (l) => l.map((v) => [roll(), v]).sort((a, b) => a[0] - b[0]).map(([, v]) => v), side = () => (roll() < 0.5 ? 1 : -1), between = (a, b) => a + (b - a) * roll();
-  const scenes = [], rites = [], events = []; let trips = 0, bags = {};
+  const roll = dice(seed), pick = (l) => l[Math.floor(roll() * l.length) % l.length], shuffle = (l) => l.map((v) => [roll(), v]).sort((a, b) => a[0] - b[0]).map(([, v]) => v), side = () => (roll() < 0.5 ? 1 : -1);
+  const scenes = [], rites = [], events = []; let laps = 0; const bags = {};
   /** One of `list`: each once before any comes round again, and never twice running. */
   const deal = (name, list) => { const b = (bags[name] ??= { left: [], was: null }); if (!b.left.length) { b.left = shuffle(list); if (b.left.length > 1 && b.left[0] === b.was) b.left.push(b.left.shift()); } return (b.was = b.left.shift()); };
   const end = () => scenes.at(-1)?.to ?? 0;
@@ -43,36 +33,24 @@ export function createScore(seed = 1) {
   /** A bar of work: what is painted in it, and where the blows fall. */
   function work(bar, kind) {
     const at = bar * 4; if (kind === 'none') return;
-    const each = kind === 'double' ? [[0, 2], [2, 4]] : [[0, 4]];
-    for (const [a, b] of each) { const rite = { from: at + a, to: at + b, pig: deal('pig', PIGS), sigil: deal('sigil', Object.keys(SIGILS)) }; rites.push(rite); for (const q of [1, 2, 3]) events.push({ beat: rite.from + ((b - a) * q) / 4, force: 0.35, kind: 'mark', pig: rite.pig }); events.push({ beat: rite.to, force: kind === 'double' ? 0.85 : 1, kind: 'throw', pig: rite.pig, sigil: rite.sigil }); }
-    const blows = { slow: [2], fast: [1, 2, 3], gallop: [1.5, 3], push: [2, 3], late: [2.5], double: [1, 3], still: [] }[kind]; for (const b of blows) events.push({ beat: at + b, force: blows.length > 1 ? 0.7 : 0.6, kind: 'strike', pig: pick(PIGS) });
+    const rite = { from: at, to: at + 4, pig: deal('pig', PIGS), sigil: deal('sigil', Object.keys(SIGILS)) }; rites.push(rite); for (const q of [1, 2, 3]) events.push({ beat: at + q, force: 0.35, kind: 'mark', pig: rite.pig }); events.push({ beat: rite.to, force: 1, kind: 'throw', pig: rite.pig, sigil: rite.sigil });
+    const blows = { slow: [2], fast: [1, 2, 3], gallop: [1.5, 3], push: [2, 3], late: [2.5] }[kind]; for (const b of blows) events.push({ beat: at + b, force: blows.length > 1 ? 0.7 : 0.6, kind: 'strike', pig: pick(PIGS) });
   }
-  /** What is done to the picture through a scene; `far` (0 to 1) is how far gone it all is. */
-  function strange(far, bars) {
-    if (far <= 0) return { ground: 0, inks: 0, fold: 0, trail: 0, grow: 0, turn: 0, drift: [0, 0], warp: 0, spin: 0, whole: false };
-    const fold = roll() < 0.12 + 0.3 * far ? pick([3, 4, 5, 6, 8, 10, 12]) : 0;
-    return { ground: GROUNDS[deal('ground', Object.keys(GROUNDS).filter((g) => g !== 'paper'))], inks: deal('inks', INKS.map((_, i) => i)), fold, whole: fold > 0 && roll() < 0.45, spin: side() * between(0.05, 0.35), trail: roll() < 0.25 + 0.65 * far ? between(0.6, 1) : 0, grow: between(0.006, 0.034), turn: side() * between(0, 0.045) * (roll() < 0.6 ? 1 : 0), drift: [between(-0.012, 0.012), between(-0.004, 0.014)], warp: between(0.2, 1) * far, arms: pick([1, 2, 3, 5]), knot: between(0, 50), bars };
-  }
-  function add(name, bars, far, trip, kinds, more = {}) {
-    const from = end(), s = { n: scenes.at(-1) ? scenes.at(-1).n + 1 : 0, name, from, to: from + bars * 4, bars, side: side(), seed: 1 + Math.floor(roll() * 9999), far, trip, robe: far > 0.5 && roll() < 0.35 ? Math.floor(roll() * 5) : null, ...strange(far, bars), ...more };
-    scenes.push(s); for (let i = 0; i < bars; i++) work(from / 4 + i, typeof kinds === 'string' ? kinds : pick(kinds)); return s;
+  function add(name, bars, lap, kinds) {
+    const from = end(); scenes.push({ n: scenes.length ? scenes.at(-1).n + 1 : 0, name, from, to: from + bars * 4, bars, side: side(), seed: 1 + Math.floor(roll() * 9999), lap });
+    for (let i = 0; i < bars; i++) work(from / 4 + i, typeof kinds === 'string' ? kinds : pick(kinds));
   }
   function made() {
-    const trip = { n: trips, from: end(), tune: deal('tune', TUNES), key: pick([0, 0, -2, 2, 3, -4, 5]), mute: Math.floor(roll() * 99), drums: pick(['X..x..X.', 'X...X.x.', 'X.xX..x.', 'X..X..X.', 'X.x.X.xx']) };
+    const lap = { n: laps, from: end(), key: laps ? pick([0, 0, -2, 3, -4, 2]) : 0, mute: Math.floor(roll() * 99) }, left = shuffle([...Object.keys(SCENES), 'cutup']);
     // Small, on a great deal of paper.
-    if (!trips) add('first', 2, 0, trip, 'slow'); else add('first', 1, 0, trip, 'slow');
-    for (const [least, most, far] of [[2, 3, 0.35], [4, 7, 0.7], [6, 9, 1]]) {
-      let left = Math.round(between(least, most)), k = 0;
-      while (left > 0) {
-        const all = { ...PLAIN, ...(far > 0.5 && TRIPPY) }, names = Object.keys(all).filter((n) => all[n] <= left && n !== scenes.at(-1).name && !scenes.slice(-5).some((s) => s.name === n && n !== 'roam')), loud = names.filter((n) => LOUD.includes(n) === (k % 2 === 0)), name = pick(loud.length ? loud : names.length ? names : ['roam']);
-        // (Now and then a scene with nothing behind him: what is strange is strange beside something plain.)
-        const s = add(name, all[name], roll() < 0.06 ? 0 : far, trip, name === 'cutup' ? 'fast' : name === 'six' || name === 'prints' ? ['push', 'double'] : NEAR.includes(name) ? ['slow', 'late'] : ['slow', 'gallop', 'push', 'late', 'double', far > 0.8 ? 'fast' : 'slow']); left -= s.bars; k++;
-      }
+    add('first', 2, lap, 'slow');
+    for (let k = 0; left.length; k++) {
+      const was = scenes.at(-1).name, fits = left.filter((n) => n !== was), of = fits.filter((n) => LOUD.includes(n) === (k % 2 === 0)), name = (of.length ? of : fits)[0]; if (!name) break; left.splice(left.indexOf(name), 1);
+      add(name, SCENES[name], lap, name === 'cutup' ? 'fast' : ['slow', 'slow', 'push', 'late', 'gallop']);
     }
     // Everything there is; and then nothing.
     const at = end(), six = shuffle(Object.keys(SIGILS)).slice(0, 6).map((s, i) => [PIGS[i], s]), i = events.findIndex((e) => e.beat === at && e.kind === 'throw'); if (i >= 0) events.splice(i, 1);
-    events.push({ beat: at, force: 1.6, kind: 'throw', pig: six[0][0], sigil: six[0][1], great: true, six }); add('great', 2, 1, trip, 'none', { fold: pick([0, 6, 8, 12]), whole: false, trail: 1, grow: 0.03, warp: 1, robe: null });
-    add('after', 1, 0, trip, 'none'); trip.to = end(); trips++; events.sort((a, b) => a.beat - b.beat);
+    events.push({ beat: at, force: 1.6, kind: 'throw', pig: six[0][0], sigil: six[0][1], great: true, six }); add('great', 1, lap, 'none'); add('after', 1, lap, 'none'); laps++; events.sort((a, b) => a.beat - b.beat);
   }
   const reach = (beat) => { while (end() <= beat) made(); };
   const near = (beat, back = 7, ahead = 3) => { reach(beat + ahead); let i = events.length; while (i > 0 && events[i - 1].beat > beat + ahead) i--; const out = []; while (i-- > 0 && events[i].beat > beat - back) out.unshift(events[i]); return out; };
@@ -111,11 +89,11 @@ export function createScore(seed = 1) {
   /** Which way the staff points. */
   const staffAt = (beat) => { const { lift: L, blow: B } = gesture(beat); return [-0.05 - 0.12 * L + 0.2 * B, Math.max(0.35, 1 - 0.42 * B), 0.1 - 0.3 * L + 0.85 * B]; };
   return {
-    seed, near, sceneAt, riteAt, feel, painted, gesture, pose, staffAt, tripAt: (beat) => sceneAt(beat).trip,
+    seed, near, sceneAt, riteAt, feel, painted, gesture, pose, staffAt,
     /** Where the cuts inside a bar fall: on its blows. */
     accents: (bar) => { const own = near(bar * 4 + 3.99, 3.9, 0).filter((e) => e.kind === 'strike').map((e) => e.beat - bar * 4); return own.length ? own : [2]; },
-    /** The scenes up to the end of the first trip. */
-    get first() { reach(0); return scenes.filter((s) => s.trip.n === 0); },
+    /** The first lap. */
+    get first() { reach(0); return scenes.filter((s) => s.lap.n === 0); },
     /** Forgets what was over long before `beat`. */
     prune(beat) { while (scenes[1]?.to < beat - 32) scenes.shift(); while (events[0]?.beat < beat - 32) events.shift(); while (rites[0]?.to < beat - 32) rites.shift(); },
   };
