@@ -4,7 +4,7 @@
  */
 import { SHAPE, colorsOf } from '../../src/fx/fx.js';
 import { lin } from '../../src/paint/math.js';
-import { BEAT, EVENTS, GREAT, RITES, TAU, clamp, hash, lineOf, mix, painted, riteOf } from './spell.js';
+import { BEAT, PIGS, TAU, clamp, hash, lineOf, mix } from './spell.js';
 
 const { sin, cos, exp, floor, PI } = Math, out = (t) => 1 - (1 - t) ** 3;
 /** The middle of the sigil, and how big it is. */
@@ -17,8 +17,8 @@ const WAYS = {
   cad: { shapes: [SHAPE.dash, SHAPE.wash, SHAPE.dash], g: -2.4, stretch: 1.3, speed: 1.0 }, cer: { shapes: [SHAPE.flake, SHAPE.dot, SHAPE.wash], g: 2.6, stretch: 0.6, speed: 1.1 }, gam: { shapes: [SHAPE.star, SHAPE.dash], g: 0.4, stretch: 2, speed: 1.7 },
   vir: { shapes: [SHAPE.leaf], g: 1.0, stretch: 0, speed: 0.95 }, pay: { shapes: [SHAPE.wash, SHAPE.dot, SHAPE.ring], g: -0.5, stretch: 0.3, speed: 0.75 }, tit: { shapes: [SHAPE.star, SHAPE.dot], g: 0.3, stretch: 0.2, speed: 1.05 },
 };
-/** `r` the renderer, `more` how much of everything. */
-export function createPaint(r, at) {
+/** `r` the renderer, `score()` what is being played (spell.js), `more` how much of everything. */
+export function createPaint(r, at, score) {
   /** A line as it stands on the air: `size` across, `swell` pushed out from its middle, boiling 12 times a second. */
   const lay = (line, beat, { size = SIGIL.size, c = SIGIL.at, turn = 0, from = 0, to = 1, wild = 0.008, seed = 0 } = {}) => {
     const n = line.length - 1, a = from * n, b = to * n, tick = floor(beat * BEAT * 12), m = Math.max(2, Math.ceil(b - a) + 1), C = cos(turn), S = sin(turn);
@@ -32,7 +32,7 @@ export function createPaint(r, at) {
   const fly = (p, v, age, g, drag = 2.4) => { const k = (1 - exp(-drag * age)) / drag; return [p[0] + v[0] * k, p[1] + v[1] * k - 0.5 * g * age * age, p[2] + v[2] * k]; };
 
   function sigil(beat) {
-    const bar = floor(beat / 4 + 1e-9), on = painted(beat); if (on <= 0) return; const [pig, name] = riteOf(bar), ink = inks(pig), line = lineOf(name), b = beat % 4;
+    const rite = score().riteAt(beat), on = score().painted(beat); if (!rite || on <= 0) return; const { pig, sigil: name } = rite, bar = rite.from / 2, ink = inks(pig), line = lineOf(name), b = beat - rite.from;
     stroke(lay(line, beat, { to: on, seed: bar }), ink, { width: 0.07 + 0.02 * exp((-(b % 1) * BEAT) / 0.12), seed: bar + 1 });
     // The ring it is drawn in, thin, that closes as it does.
     const ring = Array.from({ length: 65 }, (_, i) => { const a = PI / 2 - (i / 64) * TAU; return [cos(a) * 1.2, sin(a) * 1.2]; }); stroke(lay(ring, beat, { to: on, wild: 0.005, turn: beat * 0.05 }), ink, { width: 0.026, seed: bar + 9 });
@@ -43,15 +43,15 @@ export function createPaint(r, at) {
   }
   /** The staff's head drinks paint out of the air before a blow. */
   function gather(beat, more) {
-    for (const e of EVENTS) {
+    for (const e of score().near(beat, 0, 3)) {
       const d = (e.beat - beat) * BEAT, long = e.great ? 1.3 : 0.55; if (e.kind === 'mark' || d <= 0 || d > long) continue; const p = at(beat), t = 1 - d / long, n = Math.round((e.great ? 60 : 16) * more);
-      for (let i = 0; i < n; i++) { const s = hash(e.beat * 13 + i), u = clamp((t - s * 0.45) / 0.55); if (u <= 0 || u >= 1) continue; const ink = inks(e.great ? RITES[i % 6][0] : e.pig), a = hash(i + e.beat) * TAU + u * 3.4, R = (e.great ? 1.9 : 0.85) * (0.6 + 0.6 * hash(i * 3 + 1)) * (1 - u ** 1.7), y = (hash(i * 7 + 2) - 0.5) * 1.3; const q = [p[0] + cos(a) * R, p[1] + y * R, p[2] + sin(a) * R]; r.drop(q, (0.035 + 0.045 * hash(i + 5)) * (1.1 - u * 0.6), ink.main, 0.95, i % 3 ? SHAPE.wash : SHAPE.dot, i, a, u); }
+      for (let i = 0; i < n; i++) { const s = hash(e.beat * 13 + i), u = clamp((t - s * 0.45) / 0.55); if (u <= 0 || u >= 1) continue; const ink = inks(e.great ? PIGS[i % 6] : e.pig), a = hash(i + e.beat) * TAU + u * 3.4, R = (e.great ? 1.9 : 0.85) * (0.6 + 0.6 * hash(i * 3 + 1)) * (1 - u ** 1.7), y = (hash(i * 7 + 2) - 0.5) * 1.3; const q = [p[0] + cos(a) * R, p[1] + y * R, p[2] + sin(a) * R]; r.drop(q, (0.035 + 0.045 * hash(i + 5)) * (1.1 - u * 0.6), ink.main, 0.95, i % 3 ? SHAPE.wash : SHAPE.dot, i, a, u); }
       r.light(p, 0.08 + 0.26 * t * e.force, inks(e.pig).light, 0.9, SHAPE.glow, 1, 0, 0.3); r.drop(p, 0.05 + 0.12 * t * e.force, inks(e.pig).main, 0.9, SHAPE.ring, floor(beat * 6), beat, 0.4);
     }
   }
   /** A sigil thrown: it opens, comes past him, and goes to pieces along its own line. */
   function broken(e, age, beat, more) {
-    const rites = e.great ? RITES : [[e.pig, e.sigil]], life = e.great ? 3.2 : 1.25;
+    const rites = e.great ? e.six : [[e.pig, e.sigil]], life = e.great ? 3.2 : 1.25;
     rites.forEach(([pig, name], R) => {
       const ink = inks(pig), way = WAYS[pig], line = lineOf(name), t = age / life, a0 = (R / 6) * TAU + PI / 2, c = e.great ? [SIGIL.at[0] + cos(a0) * (0.9 + 0.95 * out(clamp(age * 2.4))), SIGIL.at[1] + sin(a0) * (0.7 + 0.6 * out(clamp(age * 2.4))), SIGIL.at[2]] : SIGIL.at;
       const open = 1 + 0.75 * out(clamp(t * 1.5)), z = [c[0], c[1], c[2] - (e.great ? 0 : 0.1) * t], fade = 1 - smoothAt(t, 0.12, 0.5); stroke(lay(line, beat, { size: SIGIL.size * open * (e.great ? 0.62 : 1), c: z, wild: 0.01 + 0.05 * t, seed: R }), ink, { width: (0.12 - 0.05 * t) * (e.great ? 0.8 : 1), alpha: fade, seed: e.beat + 3 });
@@ -77,16 +77,16 @@ export function createPaint(r, at) {
   /** What the staff's head leaves behind it when it goes fast: where it has been these last few hundredths. */
   function sweep(beat) {
     const n = 14, long = 0.16 / BEAT, pts = Array.from({ length: n }, (_, i) => at(beat - long * (1 - i / (n - 1)))), far = pts.reduce((s, p, i) => (i ? s + Math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1], p[2] - pts[i - 1][2]) : 0), 0); if (far < 0.35) return;
-    const e = EVENTS.filter((q) => q.kind !== 'mark').reduce((a, q) => (Math.abs(q.beat - beat) < Math.abs(a.beat - beat) ? q : a)), ink = inks(e.pig), k = clamp((far - 0.35) / 0.5); r.ribbon(pts, { width: (t) => 0.13 * k * t * t, alpha: () => 0.95, color: ink.main, seed: e.beat }); r.ribbon(pts, { width: (t) => 0.04 * k * t, alpha: () => 1, color: ink.light, seed: 3, light: true });
+    const all = score().near(beat).filter((q) => q.kind !== 'mark'); if (!all.length) return; const e = all.reduce((a, q) => (Math.abs(q.beat - beat) < Math.abs(a.beat - beat) ? q : a)), ink = inks(e.pig), k = clamp((far - 0.35) / 0.5); r.ribbon(pts, { width: (t) => 0.13 * k * t * t, alpha: () => 0.95, color: ink.main, seed: e.beat }); r.ribbon(pts, { width: (t) => 0.04 * k * t, alpha: () => 1, color: ink.light, seed: 3, light: true });
   }
   /** Brushfuls in from the edges of the page, for the great one only. `right`, `up`, `back` are the camera's; `wide` how far the page's corner is at one meter off. */
   function rush(beat, { eye, right, up, back, wide }) {
-    const age = (beat - GREAT * 4) * BEAT; if (age < 0 || age > 0.55) return; const tick = floor(age * 14), D = 1.2, n = 46;
-    for (let i = 0; i < n; i++) { const a = ((i + hash(i + tick * 50)) / n) * TAU, l = 0.36 * (0.5 + hash(i * 3 + tick)) * (1 - age / 0.6), ink = inks(RITES[i % 6][0]), pts = [0, 1, 2, 3].map((j) => { const R = wide * D * (1.12 - (l * j) / 3); return [0, 1, 2].map((c) => eye[c] - back[c] * D + (right[c] * cos(a) + up[c] * sin(a)) * R); }); r.ribbon(pts, { width: (t) => 0.034 * wide * (1 - t) + 0.002, alpha: () => 1, color: i % 4 ? ink.main : ink.deep, seed: i }); }
+    const e = score().near(beat, 2, 0).find((q) => q.great), age = e ? (beat - e.beat) * BEAT : -1; if (age < 0 || age > 0.55) return; const tick = floor(age * 14), D = 1.2, n = 46;
+    for (let i = 0; i < n; i++) { const a = ((i + hash(i + tick * 50)) / n) * TAU, l = 0.36 * (0.5 + hash(i * 3 + tick)) * (1 - age / 0.6), ink = inks(PIGS[i % 6]), pts = [0, 1, 2, 3].map((j) => { const R = wide * D * (1.12 - (l * j) / 3); return [0, 1, 2].map((c) => eye[c] - back[c] * D + (right[c] * cos(a) + up[c] * sin(a)) * R); }); r.ribbon(pts, { width: (t) => 0.034 * wide * (1 - t) + 0.002, alpha: () => 1, color: i % 4 ? ink.main : ink.deep, seed: i }); }
   }
   return (beat, view, { more = 1, lines = true, plain = false, rings = true } = {}) => {
     if (!plain) sigil(beat); gather(beat, more); if (lines) sweep(beat);
-    for (const e of EVENTS) { const age = (beat - e.beat) * BEAT; if (age < 0 || age > 3.2) continue; if (e.kind === 'throw' && age < (e.great ? 3.2 : 1.25)) broken(e, age, beat, more); if (e.kind !== 'mark' && lines) struck(e, age, beat, more, rings); }
+    for (const e of score().near(beat, 7, 0)) { const age = (beat - e.beat) * BEAT; if (age < 0 || age > 3.2) continue; if (e.kind === 'throw' && age < (e.great ? 3.2 : 1.25)) broken(e, age, beat, more); if (e.kind !== 'mark' && lines) struck(e, age, beat, more, rings); }
     if (lines && view) rush(beat, view);
   };
 }

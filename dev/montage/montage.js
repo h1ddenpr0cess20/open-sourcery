@@ -47,17 +47,12 @@ export const SCENES = {
   mirror: { bars: 2, trippy: true, make: ({ t, seed, shot }) => ({ views: [shot(pick(['low', 'worm', 'behind', 'side'], seed), t, { x: mix(-0.36, 0.1, t), k: 0.9 })], effect: 'mirror' }) },
   wheel: { bars: 2, trippy: true, make: ({ t, side, seed, tall, shot }) => ({ views: [shot(pick(['worm', 'orbit', 'side'], seed), t, tall ? { y: 0.32, k: 0.2 } : { y: 0.62, k: 0.36 })], effect: 'wheel', turn: side * t * 1.6 }) },
 };
-/** Small, big, many: neighbors differ in size, and one in four or so is a trick. */
-export const REEL = ['corner', 'hero', 'prints', 'tunnel', 'close', 'pan', 'cutup', 'mirror', 'three', 'void', 'hero', 'hall', 'giant', 'cutup', 'wheel'];
-
 /**
  * `center` and `radius` are the subject's; `parts` { name: { at, radius, from (the way to it from outside), fov, roll } } are what is worth a close look.
- * `reel` is names of scenes, or [name, bars] to hold one for longer or less. `trippy: false` leaves out the tricks.
  */
-export function createMontage({ center = [0, 0, 0], radius = 1, parts = {}, reel = REEL, seed = 0, trippy = true, beatsPerBar = 4, scenes = SCENES }) {
-  const list = reel.map((r) => (Array.isArray(r) ? r : [r, scenes[r].bars])).filter(([n]) => trippy || !scenes[n].trippy), names = Object.keys(parts).map((n) => `part:${n}`);
+export function createMontage({ center = [0, 0, 0], radius = 1, parts = {}, beatsPerBar = 4, scenes = SCENES }) {
+  const names = Object.keys(parts).map((n) => `part:${n}`);
   if (!names.length) names.push('low', 'behind');
-  const lap = list.reduce((n, [, bars]) => n + bars, 0);
   const out = (p) => p.map((v, i) => center[i] + v * radius);
   function camera(name, t, m) {
     if (!name.startsWith('part:')) { const c = SHOTS[name](t, m); return { ...c, at: out(c.at), look: out(c.look ?? [0, 0, 0]) }; }
@@ -66,22 +61,12 @@ export function createMontage({ center = [0, 0, 0], radius = 1, parts = {}, reel
     const d = (mix(1.35, 1.1, t) * p.radius) / Math.tan((fov * TAU) / 720), dir = [(x * Math.cos(a) + z * Math.sin(a)) / len, y / len, (z * Math.cos(a) - x * Math.sin(a)) / len];
     return { at: p.at.map((v, i) => v + dir[i] * d), look: p.at, fov, roll: m * (p.roll ?? mix(0.16, 0.02, t)) };
   }
-  return {
-    /** The scenes from the start up to `beats`: [{ beat, name }]. */
-    cuts(beats) { const all = []; for (let b = 0, i = 0; b < beats; i++) { const [name, bars] = list[i % list.length]; all.push({ beat: b, name }); b += bars * beatsPerBar; } return all; },
-    /** { name, scene (its number), cut (changes at every cut), effect, views }. `accents` (bar) gives the beats in that bar a cut may fall on. */
-    plan(beat, { tall = false, accents = () => [1, 2, 3] } = {}) {
-      beat = Math.max(0, beat);
-      const bar = Math.floor(beat / beatsPerBar + 1e-9), round = Math.floor(bar / lap);
-      let from = round * lap, i = 0;
-      while (bar >= from + list[i][1]) from += list[i++][1];
-      const [name, bars] = list[i], scene = round * list.length + i, n = seed + scene, side = hash(n * 5 + 2) < 0.5 ? 1 : -1, into = beat - from * beatsPerBar;
-      // (Those cut inside the bar start over at each.)
-      const each = ['cutup', 'prints'].includes(name), local = bar - from;
-      const shot = (what, t, place = {}, m = side) => ({ shot: what, ...camera(what, t, m), x: 0, y: 0, k: 1, ...place });
-      const made = scenes[name].make({ t: clamp01(into / (bars * beatsPerBar)), beat: each ? into - local * beatsPerBar : into, side, seed: n + 1 + (each ? local * 31 : 0), tall, cuts: accents(bar), parts: names, shot });
-      return { effect: null, side, ...made, name, scene, cut: `${scene}/${each ? `${local}/${made.cut}` : ''}` };
-    },
+  /** Scene `name`, `into` beats of it gone by out of `bars`: { views, effect, cut (changes at every cut) }. `cuts` are the beats in this bar a cut may fall on. */
+  return function show(name, { into, bars, side = 1, seed = 1, tall = false, cuts = [1, 2, 3] }) {
+    // (Those cut inside the bar start over at each.)
+    const each = ['cutup', 'prints'].includes(name), local = Math.floor(into / beatsPerBar + 1e-9), shot = (what, t, place = {}, m = side) => ({ shot: what, ...camera(what, t, m), x: 0, y: 0, k: 1, ...place });
+    const made = scenes[name].make({ t: clamp01(into / (bars * beatsPerBar)), beat: each ? into - local * beatsPerBar : into, side, seed: seed + (each ? local * 31 : 0), tall, cuts, parts: names, shot });
+    return { effect: null, side, ...made, name, cut: each ? `${local}/${made.cut}` : '' };
   };
 }
 
