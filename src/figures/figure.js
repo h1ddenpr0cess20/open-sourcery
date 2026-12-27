@@ -120,6 +120,7 @@ export class Figure {
     for (const [S, m] of [['L', 1], ['R', -1]]) { k.turn(`eye${S}`, 0, 0, m * (0.24 * stern - 0.1 * lift)); k.move(`eye${S}`, 0, 0.011 * lift - 0.006 * stern, 0); }
     if (this.head !== 1) k.scale('head', this.head);
     if (s.shift) k.move('hips', ...s.shift);
+    s.pose?.(k); // (Someone else's hand on the puppet, over the clip.)
     // His cape, hat and beard go after him.
     const w = this.sway, P = this.p, v = w.last && dt > 0 ? [(P[0] - w.last[0]) / dt, (P[2] - w.last[2]) / dt] : [0, 0], c = Math.cos(this.yaw), n = Math.sin(this.yaw);
     w.last = [P[0], P[1], P[2]];
@@ -180,7 +181,7 @@ export class Figure {
     const h = this.held[S], k = this.skeleton, hand = boneMatrix(k, boneIndex.get(`hand${S}`)), { f } = fistOf(h.radius ?? 0.016), s = h.scale ?? 1, y = gripAt(h, this.up, this.both), as = compose(hand, heldRest(f, S, y * s, [s, s, s])), to = Math.max(this.up, this.down); if (to <= 0) return as;
     const m = S === 'R' ? [-f.middle[0], f.middle[1], f.middle[2]] : f.middle, g = [0, 1, 2].map((r) => hand[r * 4] * m[0] + hand[r * 4 + 1] * m[1] + hand[r * 4 + 2] * m[2] + hand[r * 4 + 3]), side = S === 'R' ? -1 : 1;
     // (No lower than keeps its point off the ground.)
-    const long = ((h.tip ?? 1) - y) * s, w = this.ways, Y = this.up > 0 && this.carry === 'staff' ? unit([0, 1, 0.10]) : unit([0, 1, 2].map((i) => w.low * [side * 0.34, Math.max(-0.52, -Math.max(0.05, g[1] - 0.22) / long * 1.05), 0.84][i] + w.guard * [side * 0.10, 0.62, 0.76][i] + (S === 'R' ? w.high : 0) * [side * 0.16, 1, 0.12][i] + (S === 'R' ? 0 : w.high) * [side * 0.10, 0.62, 0.76][i])), z0 = this.carry === 'staff' ? [0, 0, 1] : [side, 0, 0], d = dot(z0, Y), z = unit(z0.map((v, i) => v - Y[i] * d)), x = cross(Y, z);
+    const long = ((h.tip ?? 1) - y) * s, w = this.ways, Y = this.up > 0 && this.carry === 'staff' ? unit(this.state.staff ?? [0, 1, 0.10]) : unit([0, 1, 2].map((i) => w.low * [side * 0.34, Math.max(-0.52, -Math.max(0.05, g[1] - 0.22) / long * 1.05), 0.84][i] + w.guard * [side * 0.10, 0.62, 0.76][i] + (S === 'R' ? w.high : 0) * [side * 0.16, 1, 0.12][i] + (S === 'R' ? 0 : w.high) * [side * 0.10, 0.62, 0.76][i])), z0 = this.carry === 'staff' ? [0, 0, 1] : [side, 0, 0], d = dot(z0, Y), z = unit(z0.map((v, i) => v - Y[i] * d)), x = cross(Y, z);
     return blend(as, [0, 1, 2].flatMap((r) => [x[r] * s, Y[r] * s, z[r] * s, g[r] - Y[r] * y * s]), smooth(to));
   }
   heldMatrix(S, M = this.matrix()) {
