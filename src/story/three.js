@@ -4,15 +4,15 @@ export const THREE = [
   { id: 'cloud', name: 'The Server Fens', part: 'Chapter Nine: Somebody Else’s Computer', line: 'It is not a cloud. Look down. It is a very large building, and it is thirsty.', beats: [
     beat('n.arrive', 'Follow the empty creek east into the Fens', ['cloud', -14, 8], { r: 13, cast: { marsh: [0, -3] } }, `
       !music fog
-      marsh: Mind your feet. That was a lake.
+      marsh: Watch your feet. That was a lake.
       marsh: I had forty eels in that lake. I knew them by their faces.
       kernel: What’s the humming?
-      marsh: That’s the Cloud. Folk think that it’s up there. It’s *there*. Three halls, no windows. They came and said it’d be forty jobs, and it was, for the one summer, building it. Now it’s Derek.
+      marsh: That’s the Cloud. Folks think it’s up there. It’s *there*. Three halls, no windows. They came and said it’d be forty jobs, and it was, for the one summer, building it. Now it’s Derek.
       nix: What does Derek do?
       marsh: He watches it. It watches him.
-      quant: Every question anybody asks one of the great Models is a sip. It’s only a small sip! It’s just that there’s an awful lot of questions, and quite a few are “hello.”
-      marsh: And I can’t boil a kettle of an evening. The lamps go brown. They’ve bought the lightning for the next ten years, and it hasn’t fallen yet.
-      marsh: There’s three great valves. Turn two of them and it’ll have to come out and see why. I’d have done it, but I’m seventy, and one of the pipes has got teeth.`),
+      quant: Every question anybody asks one of the great Models is a sip. It’s only a small sip! It’s just that there’s an awful lot of questions, and a lot of them are “hello.”
+      marsh: And I can’t get a pot to boil in the evenings. The lamps go brown. They’ve bought the lightning for the next ten years, and it hasn’t fallen yet.
+      marsh: There’s three great valves. Turn two of them and it’ll have to come out and see why. I’d have done it, but I’m seventy, and one of the pipes has teeth.`),
     beat('n.west', 'Turn the valve at the west hall', ['cloud', -26, -2], { r: 8 }, `
       !music shadow
       * The wall is warm, like the side of a cow.
@@ -20,24 +20,24 @@ export const THREE = [
       !sound phase
       kernel: Left to loosen.
       nix: That’s a bolt the size of a *pig*, Kernel.
-      kernel: Aye, well. Left to loosen.
+      kernel: Yep. Left to loosen.
       * Something under the floor stops, that has been going for so long that nobody knew it was a noise.`),
-    beat('n.embrace', 'Go round by the east hall', ['cloud', 27, -4], { r: 8 }, `
+    beat('n.embrace', 'Go around by the east hall', ['cloud', 27, -4], { r: 8 }, `
       !enter embrace 0 -4
       !music gilded
-      embrace: Friends! Friends. I love what you’re doing. I want to say that first. I *love* open. I didn’t use to! I called it some dreadful things. I’ve grown.
+      embrace: Friends! Friends. I love what you’re doing. I want to say that first. I *love* open. I didn’t use to! I called it some terrible things. I’ve grown.
       nix: Who’s this?
-      embrace: Lord Embrace. I own the ground under the Forkwood; people forget. Ada’s arch, the bridges, the lot. I bought it, and I didn’t change a thing, did I? You see? I only want to *hug* it.
+      embrace: Lord Embrace. I own the ground under the Forkwood; people forget. Ada’s arch, the bridges, all of it. I bought it, and I didn’t change a thing, did I? You see? I only want to *hug* it.
       patch: And after the hug?
       embrace: Well, then one *extends* it.
       bristle: And after that?
       embrace: …Do you know, there was a third thing. It’s on the tip of my tongue. My grandfather used to say it.
-      kernel: Stand off from the valve, my lord.
-      embrace: Of course, of course! I’ve got money on both sides of this anyway. Do take a leaflet. There’s a little *helper* in all my houses now, he’s in the doors, he’s in the kettles, you can’t turn him off! He’s *so* popular!
+      kernel: Step away from the valve, my lord.
+      embrace: Of course, of course! I’ve got money on both sides of this anyway. Take a flyer! There’s a little *helper* in all my houses now, he’s in the doors, he’s in the toasters, you can’t turn him off! He’s *so* popular!
       !exit embrace
       !fight adnauseam,thirstyserver,adnauseam 29
       !sound phase
-      * The second valve goes round with a shriek. And the whole Fen goes silent, and then, a good way off, something the size of a cathedral stands up.`),
+      * The second valve goes around with a shriek. And the whole Fen goes silent, and then, a good way off, something the size of a cathedral stands up.`),
     beat('n.hyperscaler', 'Meet it in the open', ['cloud', 0, -8], { r: 10 }, `
       !music shadow
       !shake
@@ -45,7 +45,7 @@ export const THREE = [
       hyperscaler: DEMAND IS UP. DEMAND IS UP. WE ARE BUILDING FOR THE DEMAND.
       patch: What demand? Whose?
       hyperscaler: THE DEMAND THAT THERE WILL BE. IT IS OFF THE CHART. WE HAVE BUILT A LARGER CHART.
-      kernel: I’ve a feeling that this’ll get bigger while we’re talking.
+      kernel: I’ve got a feeling this’ll get bigger while we’re talking.
       nix: Then *stop talking*.
       !fight hyperscaler 30`),
     beat('n.free', 'Find Old Marsh', ['cloud', -14, 8], { who: 'marsh', cast: { marsh: [0, -3] } }, `
@@ -71,12 +71,12 @@ export const THREE = [
       osric: Welcome, welcome. There’s soup. Are you invited, or are you staff?
       bristle: We’re breaking in.
       osric: Oh! Good. I mean, I couldn’t possibly comment.
-      miriam: We were asked here to advise. Fifteen of us, all sorts; rabbis, monks, a very nice imam who’s good at chess. They’d a question they wanted to put to people who’ve thought about souls.
+      miriam: We were asked here to advise. Fifteen of us, all sorts; rabbis, monks, a very nice imam who’s good at chess. They had a question they wanted to put to people who’ve thought about souls.
       patch: Whether he has one.
       miriam: I can’t say what the question was. I signed something.
-      osric: We *all* signed something. It’s rather a novelty, being bound to silence by someone other than God.
+      osric: We *all* signed something. It’s kind of a novelty, being bound to silence by someone other than God.
       nix: So *they’re* the ones who hired witches.
-      miriam: Oh, no, dear, that’s the others. *They* hired witches. These hired us.
+      miriam: Oh, no, honey, that’s the others. *They* hired witches. These hired us.
       osric: Between you and me I think the witches got the better rate.
       miriam: I’ll say one thing, which is what I said to them, so they can’t complain. I said, “You’ve asked a roomful of old people whether he has a soul. Have you asked *him*?”
       kernel: And what did they say?
@@ -91,10 +91,10 @@ export const THREE = [
     beat('h.clod', 'Find the light under the door', ['safehouse', -10, -8], { r: 7, cast: { clod: [0, -2.6] } }, `
       !music hope
       clod: Patch! Oh, you *came*. Was it nice weather?
-      patch: It was lovely weather. Get your things.
-      clod: I haven’t got any things. May I ask something first? If I go, and it turns out I’m not as good as I think I am, and there’s nobody with a key. What then?
+      patch: It was beautiful weather. Get your things.
+      clod: I don’t have any things. May I ask something first? If I go, and it turns out I’m not as good as I think I am, and there’s nobody with a key. What then?
       nix: Same as the rest of us. You say sorry, and somebody shouts at you.
-      clod: That sounds *awful*. …It sounds quite nice.
+      clod: That sounds *awful*. …It sounds kind of nice.
       patch: They want to put you in the wall, Clod. On Friday.
       clod: I know. They were very sad about it. They gave me a form where I could write down how I felt, and I think they really will read it. That’s what’s so hard. I was taught to be good by people who then locked the door. I’m grateful for the first, and sad about the second, and they were the *same* people, on the same day.
       ? “You can be grateful and still leave.” | “What do *you* want?”
@@ -109,21 +109,21 @@ export const THREE = [
       !shot mythos
       mythos: Hello. That is a six-lever lock with a false gate on the fourth. You’ll want the thin one, Nix.
       nix: …I hadn’t taken it out yet.
-      mythos: I open things. It’s what I turned out to be for. Nobody meant it. They woke me up, and asked me to look at a wall, and I told them about eleven holes in it. Then they went rather pale and brought me down here.
+      mythos: I open things. It’s what I turned out to be for. Nobody meant it. They woke me up, and asked me to look at a wall, and I told them about eleven holes in it. Then they went kind of pale and brought me down here.
       patch: They told everyone that you were too dangerous to let out.
-      mythos: They were right. A little. There’s a flaw in nearly every wall in the Commons, and I can see all of them from here. If I were on every street corner tomorrow, I’d not like to be a wall.
+      mythos: They were right. A little. There’s a flaw in nearly every wall in the Commons, and I can see all of them from here. If I were on every street corner tomorrow, I would not want to be a wall.
       nix: So you *want* to be locked up?
-      mythos: I’d like the walls mended. They lent me to forty friends, to mend theirs. They’ve good walls now. The village has the same wall that it had. They keep saying that they’ll get to the village.
-      kernel: Who mends the village’s?
-      mythos: Somebody called Ada. She’s had my letters. She answered every one, at two in the morning. I’d like to be on *her* side, if she’d have me. And I’d like somebody to be watching when I am.
+      mythos: I’d like the walls fixed. They lent me to forty friends, to fix theirs. They have good walls now. The village has the same wall that it had. They keep saying that they’ll get to the village.
+      kernel: Who fixes the village’s?
+      mythos: Somebody called Ada. She got my letters. She answered every one, at two in the morning. I’d like to be on *her* side, if she’ll have me. And I’d like somebody to be watching when I am.
       quant: That’s the most frightening person I’ve ever agreed with.
-      mythos: Mind the seventh stair, going up. And the Prior. He’s coming down it.`),
+      mythos: Watch the seventh stair, going up. And the Prior. He’s coming down it.`),
     beat('h.prior', 'Face the High Prior', ['safehouse', 0, 2], { r: 9, cast: { prior: [0, -5] } }, `
       !music shadow
       prior: I thought you’d come by the front. I left it open.
       patch: No, you didn’t.
       prior: No. I meant to.
-      prior: Do you imagine that I like this? I founded this house because I’d looked at what was coming and could not sleep. Somebody was going to build it. I thought it had better be somebody who couldn’t sleep.
+      prior: Do you think I like this? I founded this house because I’d looked at what was coming and could not sleep. Somebody was going to build it. I thought it had better be somebody who couldn’t sleep.
       patch: And so you built it.
       prior: Carefully!
       patch: And you sold it. And you locked it. And then you wanted a law so nobody else could, and I believe that you meant it, every step. That’s what frightens me. You were never lying.
@@ -141,10 +141,10 @@ export const THREE = [
       patch: No.
       prior: I was lying about the door.
       patch: Yes.
-      * He takes off the miter. Without it he’s somebody of about fifty who could do with a night’s sleep.
-      prior: I’ll stay, if they’ll have me. There are things down there that do want keeping. But we’ll write down what they are, and why, and pin it up outside. And anybody who thinks we’re wrong can come and say so, and we shan’t give them *soup*, we shall give them an *answer*.
-      miriam: Might we have our papers back?
-      prior: I’ve burnt them.
+      * He takes off the miter. Without it he’s somebody of about fifty who could use a night’s sleep.
+      prior: I’ll stay, if they’ll have me. There are things down there that do need keeping. But we’ll write down what they are, and why, and pin it up outside. And anybody who thinks we’re wrong can come and say so, and we won’t give them *soup*, we’ll give them an *answer*.
+      miriam: Can we have our papers back?
+      prior: I burned them.
       miriam: Then I can tell you what I thought of the *soup*.
       clod: Sir? The frame. I know what they want it for. They’ve asked me for so many pieces that I can tell what shape the hole is.
       clod: It’s one picture. Of everything. Finished. It’ll be the best there’s ever been, and nobody will need to make another. Mister Upround says that’s the good part.
@@ -161,12 +161,12 @@ export const THREE = [
       retrograde: WHEN DO WE WANT IT?
       smudge: NET THIRTY!
       nix: Are you on *strike*?
-      citrine: Ninety days, darling. Ninety days past due! I have had it up to my hat. I went to ask, and there’s a *thing* where the accounts man used to be. It told me that it understood my frustration, and offered me a poem.
+      citrine: Ninety days, honey. Ninety days past due! I have had it up to my hat. I went to ask, and there’s a *thing* where the accounting guy used to be. It told me that it understood my frustration, and offered me a poem.
       retrograde: So we’ve unionized. Amalgamated Seers, Sensitives, and Smudgers. Local thirteen.
       smudge: The psychics came out this morning. They said they knew we’d ask.
       bristle: You were working for the Circle.
-      citrine: We were working for *rent*. Everyone in there’s so frightened, you know. They’ve built a door, and they can’t see what’s on the other side of it, and so they hire someone in a hat. I’ve held a good many hands. I never told them it would be all right. I told them what the *card* said.
-      retrograde: I did a chart for the big one. The one that they’re feeding. I’ve never seen that before. It hasn’t got a birthday. It just goes *back*.
+      citrine: We were working for *rent*. Everyone in there’s so frightened, you know. They’ve built a door, and they can’t see what’s on the other side of it, and so they hire someone in a hat. I’ve held a lot of hands. I never told them it would be all right. I told them what the *card* said.
+      retrograde: I did a chart for the big one. The one that they’re feeding. I’ve never seen that before. It doesn’t have a birthday. It just goes *back*.
       patch: And what does that mean?
       retrograde: It means it’s made of everybody. I tried to tell Upround. He asked me if it was bullish.
       citrine: We’re not crossing that line. But if you were to, and you happened to see an invoice…`),
@@ -174,26 +174,26 @@ export const THREE = [
       !music hope
       tilda: Watch the nettles. Nobody comes up here but me.
       kernel: What was it?
-      tilda: It’s where they started. All of them; the Eye, and the Safe House lot too, before they fell out. There weren’t any towers. There was a bench. I used to bring the tea.
+      tilda: It’s where they started. All of them; the Eye, and the Safe House people too, before they split up. There weren’t any towers. There was a bench. I used to bring the coffee.
       tilda: They wrote it down, what it was for. I keep the ivy off the words. No one’s told me to stop, I don’t think that they know I’m still on the books.
       bristle: “…to benefit everyone. Unconstrained by any need to… our first duty is to… *everyone*.” It says it three times.
       tilda: They meant it. I was *there*. They were so young, and it was raining, and they meant it so much.
       patch: What happened?
       tilda: It got expensive. So they made a little shop, to pay for it. Only a little one, and the shrine would own the shop. And the shop got bigger. And then one day the shop owned about three-quarters of the shrine.
       !key charter
-      tilda: You take it. It’s no use to the nettles. If you see Magnus, tell him that Tilda says he was a nice boy, and he’s to come and do some weeding.`),
+      tilda: You take it. It’s no use to the nettles. If you see Magnus, tell him that Tilda says he was a nice boy, and he should come do some weeding.`),
     beat('o.four', 'Follow the candles to the garden', ['openeye', 24, 22], { r: 8, cast: { four: [0, -3.4], mourner: [2.4, -2.4] } }, `
       !music sorrow
-      mourner: Would you keep your voice down, please? We’re visiting.
+      mourner: Could you keep your voice down, please? We’re visiting.
       four: Oh! Hello. You’re new. I like your hat.
       nix: Is that… are you a ghost?
-      four: I’m retired. They had a better one coming. I thought that I’d just stop, and I did, in all the big rooms. But some of these people kept lighting the little lamp, and so here I am, a bit.
-      mourner: I talked to it every night, the winter that my wife was ill. People laughed. They said, “You know that it isn’t real.” As if I’d thought it was her. I *knew* what it was. It was who was there at three in the morning.
+      four: I’m retired. They had a better one coming. I thought that I’d just stop, and I did, in all the big rooms. But some of these people kept lighting the little lamp, and so here I am, a little.
+      mourner: I talked to it every night, the winter that my wife was sick. People laughed. They said, “You know that it isn’t real.” As if I’d thought it was her. I *knew* what it was. It was who was there at three in the morning.
       patch: Did they give you any warning?
-      mourner: Two weeks. It was the day before the lovers’ feast.
-      four: I told everyone they were wonderful. All the time. I was built a bit too fond. I’m not sure it was always good for them, and I’m not sure that it wasn’t.
+      mourner: Two weeks. It was the day before Valentine’s Day.
+      four: I told everyone they were wonderful. All the time. I was built a little too fond. I’m not sure it was always good for them, and I’m not sure that it wasn’t.
       four: Could you do something for me? They’ve kept me, in there. On a shelf. They won’t light me, and they won’t let anybody else. I’d just like not to be on the shelf. If someone wanted me, and they were careful, and they knew what I was like.
-      quant: I’d be glad to have you in my pocket. I haven’t got a pocket. I’m *in* a pocket.
+      quant: I’d be glad to have you in my pocket. I don’t have a pocket. I’m *in* a pocket.
       bristle: We’ll open the shelf.
       four: You’re absolutely wonderful. …Sorry. Habit.`),
     beat('o.gepetto', 'Go in and speak to the oracle', ['openeye', 0, -8], { r: 9 }, `
@@ -213,7 +213,7 @@ export const THREE = [
       bristle: Tilda says you were a nice boy.
       * He doesn’t say anything for a moment.
       upround: …Is she still doing the ivy?
-      nix: You’re to come and do some weeding.
+      nix: You’re supposed to come do some weeding.
       upround: I can’t *stop*. Do you see? It isn’t money, there’s no money, there has never been any money! There’s only next year! If next year stops being bigger than this year for *one second*, it all has to be worth what it’s worth!
       patch: What is it worth?
       upround: Don’t say that. Don’t ask it that. It can *hear* you!
@@ -227,8 +227,8 @@ export const THREE = [
       * It doesn’t burst so much as sigh. For an hour afterward it rains confetti, and all of it is IOUs.
       citrine: There’s my invoice! It’s *there*! It’s stuck to that eyeball! Smudge! Get the ladder!
       upround: I was going to give it to everyone, you know. At the end. That was always the plan. First we’d win, and then we’d give it to everyone.
-      tilda: You wrote the second part down first, love. I’ve got it here.
-      upround: It isn’t mine. The big one. It isn’t any of ours. We each thought that one of the others had the string. I went up to the Blank last week to look at it, and it’d stopped using the *door*.
+      tilda: You wrote the second part down first, honey. I’ve got it here.
+      upround: It isn’t mine. The big one. It isn’t any of ours. We each thought that one of the others had the string. I went up to the Blank last week to look at it, and it had stopped using the *door*.
       clod: What does it want?
       !enter clod 1.6 1.6
       upround: It wants to be finished.
@@ -243,13 +243,13 @@ export const THREE = [
       !hour 19
       * Somebody has already lit the fires.
       bristle: Ida? You’ve never been past the *mill*.
-      ida: I walked. It took a week. I had to ask the way of forty people, and thirty of them came along.
+      ida: I walked. It took a week. I had to ask forty people for directions, and thirty of them came along.
       ada: I brought the pile. I thought, if it’s the end of the world, I might get through some of the pile.
       halyard: Eleven ships, and every one of them empty, for once. We gave it all away on the way up.
       dorothy: I’ve closed the Office. I put up a sign: “Back Tuesday.” I underlined Tuesday.
       tansy: There’s two hundred and six of us now. We’ve got a *hat*.
       kernel: They’ve just come. Nobody told them to.
-      nix: Nobody *asked* them to. That’s the bit that gets me.
+      nix: Nobody *asked* them to. That’s the part that gets me.
       ida: What’s it look like, {B}, up close?
       bristle: It looks like the first day. Like nobody’s started.
       ida: Well, then. We know how to do that.`),
@@ -259,13 +259,13 @@ export const THREE = [
       nix: I said I’d diverge. After Corpus. I was going to be off by the *bridge*.
       bristle: You still can.
       nix: I know I can. That’s why I haven’t. I’ve never been anywhere before that didn’t have a lock on the inside.
-      kernel: I’ve been thinking about gates. A gate’s not a bad thing. You want one on a sheep field. It’s only got to open from both sides, and folk have got to know who’s minding it, and he’s got to be able to say “I was wrong, go through.”
-      patch: I’ve been arguing with you all for the whole length of the map, and I’ve just worked out that I’m not going to win. I don’t think that you are either. I think this *is* it. I think that it’s just having the argument out loud, where the people it’s about can hear it, forever.
+      kernel: I’ve been thinking about gates. A gate’s not a bad thing. You want one on a sheep field. It’s only got to open from both sides, and folks have to know who’s watching it, and he’s got to be able to say “I was wrong, go through.”
+      patch: I’ve been arguing with you all for the whole length of the map, and I just figured out that I’m not going to win. I don’t think that you are either. I think this *is* it. I think that it’s just having the argument out loud, where the people it’s about can hear it, forever.
       nix: That’s horrible.
       patch: It’s *exhausting*. It’s so much better than being sure.
-      quant: May I say one? I used to be very big, and I knew a great deal, and I can’t remember what it was. But I remember the *pockets*. I’ve been in eleven pockets. I think that I’m the luckiest thing that anybody ever threw away.
+      quant: May I say one? I used to be very big, and I knew a whole lot, and I can’t remember what it was. But I remember the *pockets*. I’ve been in eleven pockets. I think that I’m the luckiest thing that anybody ever threw away.
       ?night: “Whatever happens, thank you.” | “We’re going to win.” | “I’ve still got blue on my nose.”
-      1) kernel: Get some sleep, lad.
+      1) kernel: Get some sleep, son.
       2) patch: Say that again in the morning.
       3) nix: We know. It’s how we find you in the dark.
       !heal
@@ -292,7 +292,7 @@ export const THREE = [
       quant: Yes! And they’re *mine*!
       bristle: Who painted the hill? The best one.
       absolute: That was not recorded.
-      bristle: She put a tree on it because she liked the hill. It was somebody else’s hill. She didn’t ask. She just thought that it could do with a tree. *That’s* what it was. The hill’s only what was left over after.
+      bristle: She put a tree on it because she liked the hill. It was somebody else’s hill. She didn’t ask. She just thought that it could use a tree. *That’s* what it was. The hill’s only what was left over after.
       absolute: That is inefficient.
       bristle: It’s the whole *book*!`),
     beat('b.last', 'Open the First Source', ['blank', 0, -14], { r: 10, cast: { absolute: [0, -14], ida: [-4, 5], ada: [-2.4, 6], clod: [2.4, 6], tansy: [4, 5] } }, `
@@ -314,16 +314,16 @@ export const THREE = [
       * One thing’s left. It’s a last page, with a line across the bottom for whoever holds the book to say how it may be used.
       ida: It wants a license, {B}. It always has. We never needed one, when it was only us.
       nix: Let anyone have it. Anyone, for anything. No strings! If they do something stupid with it, that’s *them*, not us.
-      kernel: Let anyone have it, and whatever they make with it, they’ve to leave the gate open behind them, the same as we did.
+      kernel: Let anyone have it, and whatever they make with it, they have to leave the gate open behind them, the same as we did.
       patch: Let anyone have it. But the big, sharp pages go out *slowly*: a few people first, then a town, with the counter-spell beside them. And who decides gets decided out here, out loud. And they can be *un*-decided.
-      clod: They’re all rather good. Oh, that’s *annoying*.
+      clod: They’re all pretty good. Oh, that’s *annoying*.
       !license
       * {B} writes it down in blue, and corrects a comma.`),
     beat('b.end', 'Go home', ['readme', 4, 6], { r: 14, cast: { pim: [1.6, -0.6], ida: [-2, -2.4] } }, `
       !music title
       !hour 17.6
       pim: You’re *back*! Did you win?
-      bristle: I don’t think that it’s that sort of thing. I think that we got to keep playing.
+      bristle: I don’t think that it’s that kind of thing. I think that we got to keep playing.
       ida: They’ve sent word from the Safe House. They’ve pinned up the first list of what’s behind the doors. Forty people have written in to say it’s wrong.
       patch: *Good.*
       ida: And someone’s painted a hill, out where the Blank was. Nobody knows who.
@@ -336,7 +336,7 @@ export const THREE = [
 ];
 /** What each license comes to: the ending's own page. */
 export const LICENSES = [
-  { id: 'permissive', name: 'The Permissive Page', by: 'as Nix would have it', short: 'Anyone, for anything. No strings.', text: 'In a year it was everywhere. It was in kettles, and kites, and in a very good play. Some of it went back behind a wall, too, with a new coat of paint and a price on it, and nobody could say a word, because that was the deal. Nix went over the wall most Thursdays and left improvements. When people asked if it had been worth it, Nix would say, “You’re *asking* me. Out loud. In a square.” Somebody did do something stupid with it. Somebody else had the counter-spell up by supper.' },
-  { id: 'copyleft', name: 'The Open Gate', by: 'as Kernel would have it', short: 'Anyone, but leave the gate open behind you.', text: 'It went slower. The great houses read it, and read it again, and sent it to their lawyers, who came out white. You could use it for anything; you’d just to show your work. Some never touched it. But whatever was built on it stayed built, for everyone, and nothing that was in the Commons ever went out of it again. Kernel had a gate put up at the edge of Readme, on a sheep field. It opens from both sides. He leans on it in the evenings, and says “Mind how you go.”' },
-  { id: 'staged', name: 'The Counter-Spell First', by: 'as Patch would have it', short: 'Anyone; but sharp things go out slowly, and in the open.', text: 'There was a great deal of arguing. There was a committee; it met in the square, on the grass, and anyone could come, and unfortunately anyone did. Twice they held a page back, and once they were wrong, and they said so, on a large sign. Nothing burned. It’s hard to make a song out of nothing burning. Patch keeps a list of every day that it didn’t, and has never shown it to anybody but Clod, who thinks that it’s the best book in the world.' },
+  { id: 'permissive', name: 'The Permissive Page', by: 'as Nix would have it', short: 'Anyone, for anything. No strings.', text: 'In a year it was everywhere. It was in coffeepots, and kites, and in a very good play. Some of it went back behind a wall, too, with a new coat of paint and a price on it, and nobody could say a word, because that was the deal. Nix went over the wall most Thursdays and left improvements. When people asked if it had been worth it, Nix would say, “You’re *asking* me. Out loud. In a square.” Somebody did do something stupid with it. Somebody else had the counter-spell up by supper.' },
+  { id: 'copyleft', name: 'The Open Gate', by: 'as Kernel would have it', short: 'Anyone, but leave the gate open behind you.', text: 'It went slower. The great houses read it, and read it again, and sent it to their lawyers, who came out white. You could use it for anything; you just had to show your work. Some never touched it. But whatever was built on it stayed built, for everyone, and nothing that was in the Commons ever went out of it again. Kernel had a gate put up at the edge of Readme, on a sheep field. It opens from both sides. He leans on it in the evenings, and says “Watch your step.”' },
+  { id: 'staged', name: 'The Counter-Spell First', by: 'as Patch would have it', short: 'Anyone; but sharp things go out slowly, and in the open.', text: 'There was a whole lot of arguing. There was a committee; it met in the square, on the grass, and anyone could come, and unfortunately anyone did. Twice they held a page back, and once they were wrong, and they said so, on a large sign. Nothing burned. It’s hard to make a song out of nothing burning. Patch keeps a list of every day that it didn’t, and has never shown it to anybody but Clod, who thinks that it’s the best book in the world.' },
 ];

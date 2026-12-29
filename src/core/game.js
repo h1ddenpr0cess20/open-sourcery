@@ -28,14 +28,14 @@ export const CHAPTERS = [...ONE, ...TWO, ...THREE], BEATS = CHAPTERS.flatMap((c)
 const TITLE = { a: null, eye: [0, 0, 0] };
 const NTH = new Map(BEATS.map((b, i) => [b.id, i]));
 /** How things are set until somebody sets them. */
-export const SET = { text: 0, sigils: 0, music: 0.7, sound: 0.8, quality: 0, look: 1, shake: 1, rumble: 1, flip: 0, pads: {} };
+export const SET = { text: 0, sigils: 0, music: 0.7, sound: 0.8, voice: 0.9, quality: 0, look: 1, shake: 1, rumble: 1, flip: 0, pads: {} };
 
 export class Game {
   static async start(canvas, root, tell = async () => {}) {
     const g = new Game(); g.canvas = canvas; g.settings = { ...SET, ...(settings() ?? {}) }; g.scene = 'loading'; g.tasks = []; g.hold = 1; g.veil = 0; g.shake = 0; g.clock = 0; g.drained = 0; g.pace = { t: 0, n: 0, q: 0.85, sure: 0 }; g.state = null;
-    g.renderer = createRenderer(canvas); g.size(); loadFigures(g.renderer); await tell(0.1); g.audio = new Audio(); g.audio.volume = { music: g.settings.music, sound: g.settings.sound }; g.input = new Input(canvas, () => g.settings); g.ui = new UI(root, g); g.faces = new Faces(g); g.hud = new Hud(g); await tell(0.2);
+    g.renderer = createRenderer(canvas); g.size(); loadFigures(g.renderer); await tell(0.1); g.audio = new Audio(); g.audio.volume = { music: g.settings.music, sound: g.settings.sound, voice: g.settings.voice }; g.input = new Input(canvas, () => g.settings); g.ui = new UI(root, g); g.faces = new Faces(g); g.hud = new Hud(g); await tell(0.2);
     g.world = await World.make(g.renderer, {}, (v) => tell(0.2 + v * 0.75)); g.stage = new Stage({ renderer: g.renderer, world: g.world, hud: g.hud, sound: (n, a) => g.sound(n, a) }); g.state = load() ?? newGame(); g.field = new Field(g); g.director = new Director(g); await tell(1);
-    g.input.press = (a, again) => { if (g.input.mode === 'pad') g.audio.start(); g.press(a, again); }; g.input.changed = () => g.ui.told(); g.input.lost = () => g.unplugged(); g.stage.fx.felt = (v) => g.input.rumble(v); g.input.tap = (x, y) => g.tapped(x, y); addEventListener('resize', () => g.size()); for (const e of ['pointerdown', 'keydown']) addEventListener(e, () => g.audio.start(), { capture: true }); addEventListener('visibilitychange', () => { if (document.hidden && g.playing) g.save(true); }); return g;
+    g.input.press = (a, again) => { if (g.input.mode === 'pad') g.audio.start(); g.press(a, again); }; g.input.changed = () => g.ui.told(); g.input.lost = () => g.unplugged(); g.stage.fx.felt = (v) => g.input.rumble(v); g.input.tap = (x, y) => g.tapped(x, y); addEventListener('resize', () => g.size()); for (const e of ['pointerdown', 'keydown']) addEventListener(e, () => g.audio.start(), { capture: true }); addEventListener('visibilitychange', () => { g.audio.voice?.hold(document.hidden); if (document.hidden && g.playing) g.save(true); }); return g;
   }
   size() { const r = this.renderer, d = Math.min(devicePixelRatio || 1, 2), most = 1920 * 1080 * 1.35, w = innerWidth, h = innerHeight, k = Math.min(1, Math.sqrt(most / (w * h * d * d))), q = [this.pace.q, 1, 0.62][this.settings.quality]; r.quality = q; r.resize(w, h, d * k); }
   sound(name, arg) { this.audio?.sound(name, arg); }
@@ -118,7 +118,7 @@ export class Game {
   tell(beat, errand = null) { return this.guard(() => this.director.play(beat, errand)); }
   beatDone(beat) { const s = this.state; s.beat = Math.max(s.beat, NTH.get(beat.id) + 1); this.asked = null; this.field.recast(true); this.save(true); const n = this.goal(); if (n && n.r < 900) this.ui.toast(n.aim); if (beat.id === BEATS[0].id) this.teach(); }
   /** How one gets about, said once. */
-  teach() { const m = this.input.mode, L = m === 'touch' ? ['Left thumb walks', 'Right thumb looks round', 'Tap to talk, open, and go in'] : m === 'pad' ? [`Left stick walks, ${this.input.name('run')} runs`, `Right stick looks round, ${this.input.name('in')} comes closer`, `${this.input.name('ok')} to do things, ${this.input.name('menu')} for your book, ${this.input.name('map')} for the map`] : ['WASD or arrows to walk, Shift to run', 'Drag to look round, wheel to come closer', 'E to do things, Tab for your book, M for the map']; L.forEach((t, i) => setTimeout(() => this.ui.toast(t), 900 + i * 2600)); }
+  teach() { const m = this.input.mode, L = m === 'touch' ? ['Left thumb walks', 'Right thumb looks around', 'Tap to talk, open, and go in'] : m === 'pad' ? [`Left stick walks, ${this.input.name('run')} runs`, `Right stick looks around, ${this.input.name('in')} comes closer`, `${this.input.name('ok')} to do things, ${this.input.name('menu')} for your book, ${this.input.name('map')} for the map`] : ['WASD or arrows to walk, Shift to run', 'Drag to look around, wheel to come closer', 'E to do things, Tab for your book, M for the map']; L.forEach((t, i) => setTimeout(() => this.ui.toast(t), 900 + i * 2600)); }
   errandDone({ errand, step }) { const s = this.state; s.errands[errand.id] = step + 1; s.flags[`did.${errand.beats[step].id}`] = 1; this.asked = null; const over = step + 1 >= errand.beats.length; if (!over) s.flags.follow = errand.id; else if (s.flags.follow === errand.id) delete s.flags.follow; this.field.recast(true); this.sound('quest'); this.ui.toast(over ? `Errand done: ${errand.name}` : `Errand: ${errand.beats[step + 1].aim}`); this.save(true); }
   battle(ids, o) { return fight(this, ids, o); }
   /** A meeting on the road. */
@@ -127,11 +127,11 @@ export class Game {
   async wake() { const s = this.state; for (const id of s.party) mend(s.heroes[id]); const [x, z] = this.beside(s.last); await this.turnPage(async () => { this.field.place(x, z, 0); s.hour = 7; }); }
   beside(id) { const m = this.world.places[id].mirror; return [m[0] + 1.6, m[1] + 1.9]; }
   goTo(id) { return this.guard(async () => { const [x, z] = this.beside(id); this.state.last = id; this.sound('found'); await this.turnPage(async () => { this.field.place(x, z, 0); this.field.towns.clear(); for (const n of this.field.folk) n.b.free(); this.field.folk = []; this.field.around(); }); this.save(true); }); }
-  async short(c) { const n = this.state.pages.length, b = c.beat; this.scene = 'talk'; this.focusOn(c); await this.ui.say(c.name, b.pages > 20 ? `${n} of ${b.pages}, love. The rest are out there somewhere, being rained on. They shine a bit. Look off the road.` : `${n} of ${b.pages}! I can hold them *all*. I can hold *all* of them. Look off the road, where it shines!`, { face: this.faces.of(c.id) }); this.focusOn(null); this.scene = 'field'; }
+  async short(c) { const n = this.state.pages.length, b = c.beat; this.scene = 'talk'; this.focusOn(c); await this.ui.say(c.name, b.pages > 20 ? `${n} of ${b.pages}, honey. The rest are out there somewhere, being rained on. They shine a little. Look off the road.` : `${n} of ${b.pages}! I can hold them *all*. I can hold *all* of them. Look off the road, where it shines!`, { face: this.faces.of(c.id) }); this.focusOn(null); this.scene = 'field'; }
   learnFoe(id, { all = false, weak = null, beaten = false } = {}) { const k = (this.state.seen[id] ??= { weak: [], n: 0 }); if (all) k.all = true; if (weak && !k.weak.includes(weak)) k.weak.push(weak); if (beaten) k.n = (k.n ?? 0) + 1; }
   learnMix(m) { if (!this.state.mixes[m.name]) { this.state.mixes[m.name] = 1; } }
   save(quiet = false) { const s = this.state, f = this.field; s.at = [f.p[0], f.p[2]]; s.yaw = f.yaw; const ok = save(s); if (!quiet) { this.sound('save'); this.ui.toast(ok ? 'Saved' : 'Saved, until this page is closed'); } }
-  keep() { settings(this.settings); this.audio.volume = { music: this.settings.music, sound: this.settings.sound }; this.audio.level(); this.size(); }
+  keep() { settings(this.settings); this.audio.volume = { music: this.settings.music, sound: this.settings.sound, voice: this.settings.voice }; this.audio.level(); this.size(); }
 
   // ———————————————————————————————————————————————— books that open
   openMenu(tab) { if (this.scene === 'field' && !this.ui.busy) showMenu(this, tab); }

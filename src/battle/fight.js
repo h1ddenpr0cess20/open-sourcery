@@ -1,5 +1,6 @@
 /** Runs a fight from the first look to the last: whose turn, what they choose, the drawing of it, and what was won. */
-import { Battle, MERGE } from './engine.js';
+import { speaker } from '../audio/key.js';
+import { Battle, MERGE, SAY } from './engine.js';
 import { SIGILS } from './sigils.js';
 import { findSpot } from './stage.js';
 import { FOES } from '../data/foes.js';
@@ -16,6 +17,7 @@ export async function fight(game, ids, { level, boss = false, song = 'battle', n
   const { state, stage, hud, ui, field } = game, [x, , z] = field.p, foes = ids.map((id) => { const d = FOES[id]; if (!d) throw new Error(`no foe is called ${id}`); return { ...d, level: Math.max(1, level + (d.boss || ids.length < 2 ? 0 : 0)) }; });
   for (const id of ids) game.learnFoe(id, {});
   const heroes = state.party.map((id) => { const r = state.heroes[id]; return { ...r, hp: Math.max(1, r.hp) }; }), battle = new Battle({ heroes, foes, seed: (Math.random() * 1e9) | 0, bag: state.bag, tokens: state.tokens, merge: state.merge, boss });
+  game.audio.expect(foes.filter((f) => f.boss).flatMap((f) => [...f.moves ?? [], ...f.phases ?? []].flatMap((x) => x.say ?? []).concat(SAY[f.trait] ?? []).map((t) => [speaker(f.id), t])));
   game.audio.play(song); game.sound('ambush'); await game.turnPage(async () => { const s = findSpot(game.world, ...(near ?? [x, z]), 7, field.yaw, game.look().sun); stage.open(battle, s, field.bodies); hud.open(battle, stage); game.scene = 'fight'; battle.flush(); });
   let result = null; const auto = game.auto ?? game.bot; // (Tests play it by themselves.)
   if (!state.flags.taught) { state.flags.taught = 1; ui.toast('Weakness, and two colors mixed, soak a foe through.'); }

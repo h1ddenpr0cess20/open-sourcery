@@ -42,7 +42,8 @@ The game saves in the browser, at every step of the story, at every Mirror, and 
 - **Spells you paint**: the picture drains to bare paper around the caster, and you trace a sigil in wet paint with a mouse, a finger, or a pen. Trace it well and it hits half as hard again. On a keyboard or gamepad the brush moves by itself, and you press as it crosses each mark. Six pigments mix into fifteen effects, and there is a Merge that everyone does at once.
 - **68 foes**, 25 of them bosses: Cookie Imps, Paywalls, a Benchmaxxer who has seen the test, a dragon asleep on all the graphics cards, and a very helpful heap of slop.
 - **An open world** of about a square kilometer, with weather in the paper, days and nights, and color that comes back to a region when you free it.
-- **24 pieces of music**, played as they are written, by the browser.
+- **24 pieces of music**, played as they are written, by the browser. The strings, bells, choir, drums, and the room they are in come from [madness-engine](https://github.com/h1ddenpr0cess20/madness-engine)’s sound synthesis.
+- **Voices** for the whole story, the townsfolk, and the bosses: 80 of them, all American but one French wind. They are AI-generated, with ElevenLabs. The settings have a slider for them, and the game plays the same without them.
 
 ## What it is about
 
@@ -52,7 +53,7 @@ The game was written, painted, and scored in code by Claude, which is made by An
 
 ## How it is made
 
-There are no image, sound, or model files to load. It is all drawn from code, over the figure from [madness-engine](https://github.com/h1ddenpr0cess20/madness-engine), Paint Guy, whose brushwork sets the style for everything else.
+The voices aside, there are no image, sound, or model files to load. It is all drawn from code, over the figure from [madness-engine](https://github.com/h1ddenpr0cess20/madness-engine), Paint Guy, whose brushwork sets the style for everything else.
 
 | | |
 |---|---|
@@ -62,12 +63,15 @@ There are no image, sound, or model files to load. It is all drawn from code, ov
 | `src/battle` | The rules of a fight (`engine.js`, plain logic), and the stage that acts them out |
 | `src/fx` | Spells |
 | `src/story` | The script, as plain text stage directions |
-| `src/audio` | The songs and the instruments |
+| `src/audio` | The songs, the instruments, and the player for the voices |
+| `scripts/dub.mjs`, `scripts/dub` | Records the voices: who is cast as whom, and how each line is said |
 | `src/core`, `src/field`, `src/ui` | The game itself, walking about, and the books and menus |
 
 ```bash
 npm test
 ```
+
+**When a line changes, its voice is out of date**, and it is only read until it is recorded again: `node scripts/dub.mjs --dry` lists what is new and what it will cost, and `node scripts/dub.mjs` records just that (it needs an `ELEVENLABS_API_KEY`). A test fails until it is done. All text is in American English.
 
 The tests check that everything in the story can be walked to, that everyone in it exists, that fights at each level can be won, and that no tune drops a beat. `node scripts/playthrough.cjs 0 71` (with `npm run dev` going, and Playwright about) plays the whole story by itself, and `node scripts/pad.cjs` plays the start, the books, a shop, and a fight with nothing but a made-up controller.
 
