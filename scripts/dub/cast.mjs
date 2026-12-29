@@ -118,10 +118,12 @@ export const MOODS = Object.freeze({});
 export const LOUD = Object.freeze([]);
 
 /** How a word is spelled for them where they would say it wrong. */
-export const SAID = Object.freeze({ '(WE HAVE NO—) (WE HAVE NO—)': 'WE HAVE NO— WE HAVE NO—', READM: 'REED-um', Readme: 'Read-me', '<think>': '', '</think>': '', 'ROBOTS.TXT': 'ROBOTS DOT T-X-T', GePeTto: 'Geppetto' });
+export const SAID = Object.freeze({ '(WE HAVE NO—) (WE HAVE NO—)': 'WE HAVE NO— WE HAVE NO—', READM: 'REED-um', Readme: 'Read-me', '<think>': '', '</think>': '', 'ROBOTS.TXT': 'ROBOTS DOT T-X-T', GePeTto: 'Geppetto', ' stile': ' style' });
 
 /** Lines worth more than their character's usual way: [who, how it begins, how to say it, { 'words further on': 'how it changes there' }]. */
 export const DIRECTED = Object.freeze([
+  ['patch', 'Cough.', 'clearly, one order'],
+  ['nix', 'Bristle.', 'low, worried, once'],
   ['bristle', '…All of it.', 'quiet, stunned'],
   ['bristle', 'Stop! There’s a sign!', 'shouting'],
   ['bristle', 'Put that back.', 'cold'],
@@ -132,7 +134,6 @@ export const DIRECTED = Object.freeze([
   ['bristle', 'She put a tree on it', 'softly, certain', { '*That’s* what it was': 'with feeling' }],
   ['bristle', 'It’s the whole *book*!', 'shouting'],
   ['nix', '…I’ll do it later.', 'sheepish'],
-  ['nix', 'Bristle.', 'low, worried'],
   ['nix', 'Don’t. Don’t you dare', 'angry'],
   ['nix', 'I know I can. That’s why', 'quiet, sincere'],
   ['nix', '*Kernel.*', 'scolding'],
