@@ -17,7 +17,7 @@ export const pitch = (key, scale, deg, sharp = 0) => { const S = SCALES[scale], 
 const SEAT = { pluck: -0.28, harp: 0.3, low: -0.08, bass: 0, flute: 0.16, reed: -0.2, fiddle: -0.24, cello: 0.24, strings: 0.1, horn: 0.2, snare: 0.06, tap: 0.26 };
 /** What each is heard through, and how loud it is beside what stood in for it. */
 const BODY = { pluck: 'lute', harp: 'lute', low: 'lute', bass: 'bass', fiddle: 'fiddle', cello: 'cello', strings: 'cello' };
-const LOUD = { pluck: 1.12, harp: 0.8, low: 1.75, bass: 3.6, choir: 1.05, bell: 0.8, drum: 1.6, snare: 0.45, tap: 2 };
+const LOUD = { pluck: 1.12, harp: 0.65, low: 1.75, bass: 3.6, choir: 1.05, bell: 0.8, drum: 1.6, snare: 0.45, tap: 2 };
 
 export class Audio {
   constructor() { this.volume = { music: 0.7, sound: 0.8, voice: 0.9 }; this.under = false; this.song = null; this.wanted = null; this.voices = 0; }
@@ -67,7 +67,8 @@ export class Audio {
 
   /** One note of `inst` at `m` (a key's number) from time `t` for `d` seconds. */
   note(inst, m, t, d, v, to = this.music) {
-    if (this.player && has(inst) && this.band(inst, m, t, d, v, to)) return; to = this.seat(inst, to);
+    if (this.player && has(inst) && this.band(inst, m, t, d, v, to)) { if (inst !== 'bass' || d < 0.9) return; v *= 0.85; } // (A plucked bass dies away: a long note is held up from below.)
+    to = this.seat(inst, to);
     const c = this.c, f = hz(m), end = t + d;
     switch (inst) {
       case 'pluck': case 'harp': case 'low': { const [b, r] = this.string(m, inst === 'harp' ? 0.85 : inst === 'low' ? 0.28 : 0.5), s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.playbackRate.value = r; g.gain.value = v * (inst === 'low' ? 1.5 : 1.15); s.connect(g); g.connect(to); s.start(t); if (inst === 'low') { g.gain.setTargetAtTime(0, end + 0.02, 0.05); s.stop(end + 0.4); } return; }
