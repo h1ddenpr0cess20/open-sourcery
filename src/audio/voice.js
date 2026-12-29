@@ -12,14 +12,23 @@ import { aloud, keyOf } from './key.js';
 const PATIENCE = 700, KEPT = 90;
 
 export function createVoice({ ctx, out, duck = () => {}, from = '/voices/', get = (url) => fetch(url) }) {
-  const kept = new Map(), going = new Set();
+  const kept = new Map(), going = new Set(), packs = new Map();
   let book = null, opened = null, held = false, scene = null;
   const open = () => (opened ??= get(`${from}book.json`).then((r) => (r.ok ? r.json() : {})).catch(() => ({})).then((b) => (book = b)));
+
+  /** A clip's bytes: from a file of its own, or from a pack of them (scripts/pack-voices.mjs), and then the next pack is sent for too. */
+  const file = (name) => get(`${from}${name}.mp3`).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(r.status))));
+  const packed = (n) => { let p = packs.get(n); if (!p) { p = file(`pack-${n}`); packs.set(n, p); p.catch(() => packs.delete(n)); } return p; };
+  async function bytes(key) {
+    const at = book?.[key]?.in; if (!at) return file(key);
+    const all = await packed(at[0]); if (Object.values(book).some((b) => b.in?.[0] === at[0] + 1)) void packed(at[0] + 1).catch(() => {});
+    return all.slice(at[1], at[1] + at[2]);
+  }
 
   function fetched(key) {
     let p = kept.get(key);
     if (p) kept.delete(key); // (and in again, as the newest)
-    else p = get(`${from}${key}.mp3`).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(r.status)))).then((b) => ctx.decodeAudioData(b)).catch(() => { kept.delete(key); return null; });
+    else p = bytes(key).then((b) => ctx.decodeAudioData(b)).catch(() => { kept.delete(key); return null; });
     kept.set(key, p); if (kept.size > KEPT) kept.delete(kept.keys().next().value);
     return p;
   }
@@ -47,6 +56,7 @@ export function createVoice({ ctx, out, duck = () => {}, from = '/voices/', get 
     going.add(line); play(0); return line;
   }
 
+  void open().then((b) => { if (Object.values(b)[0]?.in) void packed(0).catch(() => {}); });
   const voice = {
     async expect(lines) { await open(); for (const [who, words] of lines) { const key = keyOf(who, words); if (book[key]) void fetched(key); } },
     /** The line, ready to be said, or null if it is not to be had: { at, end, begin() }. */

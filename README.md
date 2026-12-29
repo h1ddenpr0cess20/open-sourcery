@@ -71,7 +71,7 @@ The voices aside, there are no image, sound, or model files to load. It is all d
 npm test
 ```
 
-**When a line changes, its voice is out of date**, and it is only read until it is recorded again: `node scripts/dub.mjs --dry` lists what is new and what it will cost, and `node scripts/dub.mjs` records just that (it needs an `ELEVENLABS_API_KEY`). A test fails until it is done. All text is in American English.
+**When a line changes, its voice is out of date**, and it is only read until it is recorded again: `node scripts/dub.mjs --dry` lists what is new and what it will cost, and `node scripts/dub.mjs` records just that (it needs an `ELEVENLABS_API_KEY`). A test fails until it is done. To put the game on a host that would rather not have a thousand small files, run `node scripts/pack-voices.mjs` after `npm run build`: it joins the voices into packs of about 1 MB. All text is in American English.
 
 The tests check that everything in the story can be walked to, that everyone in it exists, that fights at each level can be won, and that no tune drops a beat. `node scripts/playthrough.cjs 0 71` (with `npm run dev` going, and Playwright about) plays the whole story by itself, and `node scripts/pad.cjs` plays the start, the books, a shop, and a fight with nothing but a made-up controller.
 
