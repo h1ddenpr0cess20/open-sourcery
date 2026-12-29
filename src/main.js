@@ -11,6 +11,6 @@ async function start(kept) {
     await breathe(); const game = await Game.start(document.getElementById('view'), document.getElementById('ui'), async (v) => { fill.style.transform = `scaleX(${v})`; await breathe(); });
     globalThis.game = game; hot?.snapshot?.(() => { if (game.scene === 'title' || !game.state) return {}; if (game.scene === 'field' && !game.busy) game.save(true); return { state: JSON.parse(JSON.stringify(game.state)) }; });
     game.run(); game.title(); wait.classList.add('gone'); setTimeout(() => wait.remove(), 900);
-  } catch (e) { console.error(e); document.getElementById('say').textContent = /WebGL/i.test(e.message) ? 'This picture needs WebGL 2, and this browser hasn’t got it to lend.' : `Something spilled: ${e.message}`; }
+  } catch (e) { console.error(e); document.getElementById('say').textContent = /WebGL/i.test(e.message) ? 'This picture needs WebGL 2, and this browser doesn’t have it to lend.' : `Something spilled: ${e.message}`; }
 }
 if (hot?.ready) { hot.ready(start); setTimeout(start, 2500); } else start(hot?.data);
