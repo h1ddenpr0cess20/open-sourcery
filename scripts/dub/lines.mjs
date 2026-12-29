@@ -1,5 +1,6 @@
 /** Everything said aloud, once each: { key, who, words, beats, mood, where, as }. It walks the game's own script; nothing is copied here. `as` is the voice, if it isn't `who`'s own. */
 import { aloud, FOLKS, keyOf, speaker, TELLER } from '../../src/audio/key.js';
+import { SAY } from '../../src/battle/engine.js';
 import { newGame } from '../../src/core/state.js';
 import { FOES } from '../../src/data/foes.js';
 import { ERRANDS } from '../../src/story/errands.js';
@@ -18,6 +19,6 @@ export function everyLine() {
   for (const [town, folk] of Object.entries(FOLK)) for (const [, name, ...said] of folk) for (const text of said) add(`folk.${town}`, FOLKS, text, TOWNSFOLK[name]);
   // (What stands wholly in brackets is about them, not said by them.)
   // In a fight only the bosses are heard: the small fry say the same few things all day.
-  for (const [id, foe] of Object.entries(FOES)) if (foe.boss) for (const text of [...foe.moves ?? [], ...foe.phases ?? []].flatMap((x) => x.say ?? [])) if (!/^\([^()]*\)$/.test(text)) add(`fight.${id}`, speaker(id), text);
+  for (const [id, foe] of Object.entries(FOES)) if (foe.boss) for (const text of [...foe.moves ?? [], ...foe.phases ?? []].flatMap((x) => x.say ?? []).concat(SAY[foe.trait] ?? [])) if (!/^\([^()]*\)$/.test(text)) add(`fight.${id}`, speaker(id), text);
   return [...out.values()];
 }

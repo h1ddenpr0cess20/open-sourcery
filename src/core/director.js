@@ -1,5 +1,6 @@
 /** Plays a step of the story: sets people where they stand, points the camera at whoever is speaking, and carries out what story/script.js lays down. */
 import { angleTo, clamp, lerp } from '../paint/math.js';
+import { TELLER } from '../audio/key.js';
 import { FOES } from '../data/foes.js';
 import { ITEMS } from '../data/items.js';
 import { SKILLS } from '../data/skills.js';
@@ -25,7 +26,7 @@ export class Director {
 
   /** Plays `beat`. Resolves true when it is over, false if it was left. */
   async play(beat, errand = null) {
-    const { g } = this, { state, ui, world } = g, f = this.f, [X, Z] = spot(beat.at); this.beat = beat; this.home = [X, Z]; this.lines = parse(beat.text); this.choice = 0; this.extra = [];
+    const { g } = this, { state, ui, world } = g, f = this.f, [X, Z] = spot(beat.at); this.beat = beat; this.home = [X, Z]; this.lines = parse(beat.text); g.audio.expect(this.lines.filter((l) => l.t === 'say' || l.t === 'tell').map((l) => [l.who ?? TELLER, l.text.replaceAll('{B}', state.name)])); this.choice = 0; this.extra = [];
     g.scene = 'story'; ui.field(false); f.held = true; this.actors = new Map([...f.cast].filter(([, c]) => c.beat === beat || c.beat.id === beat.id)); for (const c of this.actors.values()) c.scene = true; for (const [id, off] of Object.entries(beat.cast)) if (!this.actors.has(id) && !(PEOPLE[id]?.hero && state.party.includes(id))) await this.enter(id, off[0], off[1], true); for (const c of this.actors.values()) c.b.gone = 0;
     // The party comes up facing whoever is there (or the way they were going).
     const cast = [...this.actors.values()], mid = cast.length ? [cast.reduce((s, c) => s + c.p[0], 0) / cast.length, cast.reduce((s, c) => s + c.p[2], 0) / cast.length] : [X + Math.sin(f.yaw) * 4, Z + Math.cos(f.yaw) * 4]; let d = [mid[0] - X, mid[1] - Z], l = Math.hypot(...d); if (l < 0.5) { d = [Math.sin(f.yaw), Math.cos(f.yaw)]; l = 1; } d = [d[0] / l, d[1] / l]; this.d = d; const wide = cast.some((c) => this.tall(c) > 4) ? 2.4 : 0, base = beat.r > 900 ? [f.p[0], f.p[2]] : [X - d[0] * (wide - 0.2), Z - d[1] * (wide - 0.2)];
@@ -52,9 +53,9 @@ export class Director {
 
   async line(s) {
     const { g } = this, { ui, state } = g, words = (t) => t.replaceAll('{B}', state.name); this.n++;
-    if (s.t === 'tell') { this.wide(); await ui.say(null, words(s.text)); return; }
+    if (s.t === 'tell') { this.wide(); await ui.say(null, words(s.text), { voice: await g.audio.spoken(TELLER, words(s.text)) }); return; }
     if (s.t === 'ask') { const i = await ui.ask(s.options.map(words)); this.choice = i + 1; if (s.flag) state.flags[s.flag] = this.choice; return; }
-    if (s.t === 'say') { const P = PEOPLE[s.who] ?? FOES[s.who], a = this.who(s.who), name = P.hero ? state.heroes[s.who]?.name ?? P.name : P.name; if (a) this.look(a); else this.wide(); if (a?.b) a.talk = true; this.speaking = a; g.sound('say', { id: s.who }); await ui.say(name, words(s.text), { face: s.who === 'robots' || s.who === 'mythos' ? null : g.faces.of(s.who === 'kernel' && !state.party.includes('kernel') ? 'captain' : s.who, PEOPLE[s.who]?.def ?? null), note: P.note ?? null }); if (a) a.talk = false; this.speaking = null; this.last = a ?? this.last; return; }
+    if (s.t === 'say') { const P = PEOPLE[s.who] ?? FOES[s.who], a = this.who(s.who), name = P.hero ? state.heroes[s.who]?.name ?? P.name : P.name; if (a) this.look(a); else this.wide(); if (a?.b) a.talk = true; this.speaking = a; const voice = await g.audio.spoken(s.who, words(s.text)); await ui.say(name, words(s.text), { face: s.who === 'robots' || s.who === 'mythos' ? null : g.faces.of(s.who === 'kernel' && !state.party.includes('kernel') ? 'captain' : s.who, PEOPLE[s.who]?.def ?? null), note: P.note ?? null, voice }); if (a) a.talk = false; this.speaking = null; this.last = a ?? this.last; return; }
     await this.direct(s.name, s.words);
   }
   async direct(name, [a, b, c]) {

@@ -19,7 +19,8 @@ export function heroStats(h) {
   return { ...s, crit: 0.05 + s.luck * 0.004 + any('crit').reduce((a, b) => a + b, 0), boost: any('boost'), guard: any('guard'), immune: any('immune').flat(), regen: any('regen').length > 0, mpcost: any('mpcost')[0] ?? 1, healing: 1 + any('heal').reduce((a, b) => a + b, 0), stealing: any('steal').reduce((a, b) => a + b, 0), pig: any('pig')[0] ?? null, inflict: any('inflict')[0] ?? null, tokens: 1 + any('tokens').reduce((a, b) => a + b, 0) };
 }
 
-const SAY = { ratelimit: ['Too many requests. Please try again later.', 'Limit reached. Resets in a while.'], refuse: ['I can’t help with that.', 'I’d prefer not to.', 'That’s not something I’m able to receive.', 'Let’s talk about something else.'], overfit: ['Seen it.', 'That was in the training set.', 'I have memorized the answer to that.'], meter: ['That will be metered.', 'Usage recorded.'] };
+/** What a foe says when its own trick comes off, by its trait. */
+export const SAY = { ratelimit: ['Too many requests. Please try again later.', 'Limit reached. Resets in a while.'], refuse: ['I can’t help with that.', 'I’d prefer not to.', 'That’s not something I’m able to receive.', 'Let’s talk about something else.'], overfit: ['Seen it.', 'That was in the training set.', 'I have memorized the answer to that.'], meter: ['That will be metered.', 'Usage recorded.', 'Insufficient balance. Please upgrade.'], rule: ['That is no longer permitted. There is a fine.'] };
 
 export class Battle {
   /** `heroes`: the party's own records ({ id, name, level, hp, mp, gear, skills }); `foes`: definitions (data/foes.js) with `level`; `bag`: { item: count }. */
@@ -100,10 +101,10 @@ export class Battle {
     const say = (f, k) => this.tell('say', { u: f, text: SAY[k][Math.floor(this.rand() * SAY[k].length)] });
     for (const f of this.foes) {
       if (f.hp <= 0 || f.soaked) continue;
-      if (f.trait === 'meter' && !skill.plain && skill.kind !== 'help') { const due = Math.round(2 + this.party[0].level * 1.6); if (this.tokens >= due) { this.tokens -= due; this.tell('toll', { u: f, n: due }); if (this.rand() < 0.35) say(f, 'meter'); } else { this.tell('say', { u: f, text: 'Insufficient balance. Please upgrade.' }); this.give(u, 'throttle', 2); } }
+      if (f.trait === 'meter' && !skill.plain && skill.kind !== 'help') { const due = Math.round(2 + this.party[0].level * 1.6); if (this.tokens >= due) { this.tokens -= due; this.tell('toll', { u: f, n: due }); if (this.rand() < 0.35) this.tell('say', { u: f, text: SAY.meter[Math.floor(this.rand() * 2)] }); } else { this.tell('say', { u: f, text: SAY.meter[2] }); this.give(u, 'throttle', 2); } }
       if (f.trait === 'ratelimit' && f.since >= 3) { say(f, 'ratelimit'); this.give(u, 'throttle', 1, true); }
       if (f.trait === 'refuse' && !f.refused && skill.kind !== 'heal' && skill.kind !== 'help' && list.includes(f)) { f.refused = true; say(f, 'refuse'); this.tell('refuse', { u: f, skill }); if (list.length === 1) return true; f.sheltered = true; }
-      if (f.trait === 'rule' && this.banned && skill.kind === this.banned && !skill.plain) { this.tell('say', { u: f, text: 'That is no longer permitted. There is a fine.' }); this.harm(f, u, Math.round(u.max.hp * 0.12), { fine: true }); const due = Math.min(this.tokens, 10 + 3 * this.party[0].level); this.tokens -= due; if (due) this.tell('toll', { u: f, n: due }); }
+      if (f.trait === 'rule' && this.banned && skill.kind === this.banned && !skill.plain) { say(f, 'rule'); this.harm(f, u, Math.round(u.max.hp * 0.12), { fine: true }); const due = Math.min(this.tokens, 10 + 3 * this.party[0].level); this.tokens -= due; if (due) this.tell('toll', { u: f, n: due }); }
       if (f.trait === 'hoard' && cost > 0) { f.shield = Math.min(f.max.hp * 0.12, (f.shield ?? 0) + cost * (3 + f.level * 0.16)); this.tell('shield', { u: f, n: Math.round(f.shield) }); }
     }
     return false;

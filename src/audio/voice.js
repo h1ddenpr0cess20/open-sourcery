@@ -9,7 +9,7 @@
  */
 import { aloud, keyOf } from './key.js';
 
-const PATIENCE = 1500, KEPT = 90;
+const PATIENCE = 700, KEPT = 90;
 
 export function createVoice({ ctx, out, duck = () => {}, from = '/voices/', get = (url) => fetch(url) }) {
   const kept = new Map(), going = new Set();

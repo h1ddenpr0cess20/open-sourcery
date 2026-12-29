@@ -1,4 +1,5 @@
 /** Out in the world: walking, looking about, those who follow, those who roam, and everything one can stop at. */
+import { FOLKS } from '../audio/key.js';
 import { angleTo, clamp, hash, lerp, lin, random, smooth } from '../paint/math.js';
 import { Form } from '../paint/form.js';
 import { INSTANCE } from '../paint/gl.js';
@@ -118,7 +119,7 @@ export class Field {
     for (const c of this.chests) if (!c.thing.gone) see(c.at[0], c.at[1], 0.4, { text: 'Open it', do: () => this.unlock(c) });
     this.stop = best; this.g.ui.prompt(best?.text ?? null);
   }
-  async chat(n) { const free = (this.g.state.freed[n.town] ?? 1) > 0.9 && (n.town !== 'readme' || this.g.state.keys.includes('sourcebook')); n.talking = true; this.g.scene = 'talk'; this.g.focusOn(n); await this.g.ui.say(n.name, free ? n.after : n.before, { face: this.g.faces.of(n.id, dressed(n.sort, n.seed)) }); n.talking = false; this.g.focusOn(null); this.g.scene = 'field'; }
+  async chat(n) { const free = (this.g.state.freed[n.town] ?? 1) > 0.9 && (n.town !== 'readme' || this.g.state.keys.includes('sourcebook')); const words = free ? n.after : n.before; n.talking = true; this.g.scene = 'talk'; this.g.focusOn(n); await this.g.ui.say(n.name, words, { voice: await this.g.audio.spoken(FOLKS, words), face: this.g.faces.of(n.id, dressed(n.sort, n.seed)) }); n.talking = false; this.g.focusOn(null); this.g.scene = 'field'; }
   async unlock(c) { const s = this.g.state; s.chests.push(c.id); this.g.sound('chest'); c.thing.gone = 0.02; const t0 = this.clock; const fade = () => { c.thing.gone = Math.min(1, 0.02 + (this.clock - t0) / 1.2); this.world.stale = true; if (c.thing.gone < 1) requestAnimationFrame(fade); }; fade(); if (c.tokens) { s.tokens += c.tokens; this.g.ui.toast(`${c.tokens.toLocaleString('en-US')} Tokens`); } else { give(s, c.item, c.n); this.g.ui.toast(`${ITEMS[c.item].name}${c.n > 1 ? ` ×${c.n}` : ''}`); } }
 
   // ———————————————————————————————————————————————— seeing it

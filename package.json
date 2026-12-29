@@ -22,6 +22,6 @@
     "@fontsource/alegreya": "^5.3.1",
     "@fontsource/almendra": "^5.3.1",
     "@fontsource/caveat": "^5.3.1",
-    "madness-engine": "github:h1ddenpr0cess20/madness-engine#2379dc8"
+    "madness-engine": "github:h1ddenpr0cess20/madness-engine#0e2256cc85385f5b0019a3a0f5b46407f2224934"
   }
 }
