@@ -1,5 +1,5 @@
 /** What the band plays on: the engine's instruments (madness-engine/audio/synth), set up as wood and gut and small bells. Numbers in, samples out; audio/player.js works them out beside the game. */
-import { BREATH, bronze, finish, hz, kick, modes, blank, room, sing, snare, string } from 'madness-engine/audio/synth';
+import { BREATH, bronze, finish, hz, kick, modes, blank, room, sing, snare, string } from 'madness-audio/audio/synth';
 
 /** How far apart (in keys) the strings are worked out; those between are the nearest, tuned. */
 export const STEP = 3;

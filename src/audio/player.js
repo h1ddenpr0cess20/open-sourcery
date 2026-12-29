@@ -1,5 +1,5 @@
 /** Works the instruments out beside the game (a worker), so that no frame ever waits for one. */
-import { box } from 'madness-engine/audio/synth';
+import { box } from 'madness-audio/audio/synth';
 import { hall, make, WOOD } from './instruments.js';
 
 self.onmessage = ({ data: { rate, key, inst, m, take, long } }) => {
