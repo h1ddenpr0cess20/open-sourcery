@@ -2,9 +2,11 @@
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import test from 'node:test';
-import { CAST, DIRECTED, MOODS } from '../scripts/dub/cast.mjs';
+import { CAST, DIRECTED, MOODS, TOWNSFOLK } from '../scripts/dub/cast.mjs';
 import { beatTimes, direct, gain, trim } from '../scripts/dub/direct.mjs';
 import { everyLine } from '../scripts/dub/lines.mjs';
+import { dressed } from '../src/field/field.js';
+import { FOLK, OLD, WOMEN } from '../src/story/folk.js';
 
 const OUT = new URL('../public/voices/', import.meta.url), lines = everyLine();
 
@@ -33,4 +35,12 @@ test('the ends are trimmed, and everybody is as loud as each other', () => {
   assert.ok(Math.abs(pcm.length / rate - 1.74) < 0.03 && Math.abs(cut - 0.44) < 0.02);
   assert.ok(Math.abs(gain(tone(9000), rate) * 3 - gain(tone(3000), rate)) < 0.05);
   const many = beatTimes([0, 1, 2], [0, 5, 5], 0, 1); assert.ok(many[0] < many[1] && many[1] < many[2] && many[2] < 1);
+});
+test('the people of the towns look like they sound', () => {
+  const women = ['girl', 'granny', 'elder', 'goodwife', 'sassy', 'sister', 'lively', 'mystic'], old = ['grandpa', 'sage', 'granny', 'elder'], gray = ['#d8d4cc', '#b8b0a8', '#e8e4dc'];
+  for (const [town, folk] of Object.entries(FOLK)) folk.forEach(([sort, name], i) => {
+    const d = dressed(sort, i + town.length * 7, name), voice = TOWNSFOLK[name], hair = d.wear.find((w) => w[0] === 'hair')?.[1].style;
+    assert.equal(WOMEN.has(name), women.includes(voice), name); assert.equal(OLD.has(name), old.includes(voice), name); assert.equal(gray.includes(d.look.hair), OLD.has(name), `${name}: hair`);
+    assert.ok(!(WOMEN.has(name) ? d.face === 'beard' : ['bun', 'braid'].includes(hair)), `${name}: ${d.face}, ${hair}`);
+  });
 });

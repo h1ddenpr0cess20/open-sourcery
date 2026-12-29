@@ -98,6 +98,9 @@ export const FOLK = {
   ],
   blank: [],
 };
+/** Who of them are women, and who is old: they are drawn as it (field.js), and cast as it (scripts/dub/cast.mjs). */
+export const WOMEN = new Set(['Bee', 'Twig', 'Gull', 'Pip', 'Sedge', 'Granny Semver', 'Granny Prosser', 'Eel-wife', 'Rose-grower', 'Waiting Lady', 'Suffragist', 'Mistress Reed', 'Lemonade Seller', 'Gardener', 'Net-mender', 'Ribbon Seller', 'Sister of Sales', 'Schoolteacher', 'Sister of the System Card', 'Plus Traveler', 'Novice', 'True Believer', 'Office Witch', 'Office Psychic']);
+export const OLD = new Set(['Miller', 'Goatherd', 'Bridgekeeper', 'Forge-hand', 'Old Hand', 'Night Watchman', 'Old Tam', 'Hermit of Four Bits', 'Invited Elder', 'Granny Semver', 'Granny Prosser', 'Eel-wife', 'Rose-grower', 'Waiting Lady', 'Suffragist']);
 /** What each sort of person wears, and in what colors. */
 export const DRESS = {
   farmer: { wear: [['vest'], ['strawHat'], ['pads']], look: [{ shirt: '#c8a070', trousers: '#6a5a44' }, { shirt: '#8a9a6a', trousers: '#5a4a3a' }, { shirt: '#b87058', trousers: '#5a5a4a' }, { shirt: '#7a90a8', trousers: '#5f5040' }] },
