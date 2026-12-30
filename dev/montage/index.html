@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, viewport-fit=cover">
+<title>Bristle, casting</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #f7f1e5; overflow: hidden; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  nav { position: fixed; left: 0; right: 0; bottom: calc(14px + env(safe-area-inset-bottom)); display: flex; justify-content: center; gap: 4px; opacity: 0; transition: opacity 0.5s; }
+  nav.on, nav:focus-within { opacity: 1; }
+  button { font: italic 17px/1 Alegreya, Georgia, serif; color: #26315c; background: #f7f1e5e0; border: 0; padding: 13px 14px; cursor: pointer; border-radius: 40% 60% 55% 45% / 60% 45% 55% 40%; }
+  button:hover { background: #e3e6e6; } button[aria-pressed=true] { background: #c5d3dc; } button:focus-visible { outline: 2px solid #26315c; }
+  p { position: fixed; inset: 0; margin: auto; height: 2em; text-align: center; font: italic 20px Alegreya, Georgia, serif; color: #26315c; }
+</style>
+<canvas aria-label="A wizard in a blue robe paints sigils on the air and throws them, in watercolor, cut to music"></canvas>
+<p>Wetting the paper…</p>
+<nav aria-label="Montage"><button id="sound" aria-pressed="false">Sound</button><button data-much="clean">Clean</button><button data-much="lines">Lines</button><button data-much="fried">Fried</button></nav>
+<script type="module" src="./main.js"></script>
+</html>

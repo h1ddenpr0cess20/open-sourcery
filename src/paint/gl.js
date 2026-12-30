@@ -5,8 +5,9 @@ export const STRIDE = 40;
 /** Floats an instance takes: three rows of its matrix, tint, misc (seed, bone row, washed away, flash). */
 export const INSTANCE = 20;
 
-export function createGL(canvas) {
-  const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, depth: false, stencil: false, powerPreference: 'high-performance', preserveDrawingBuffer: false });
+/** `alpha`: whether what is not painted lets through what is behind the canvas (see the page's `cut`). */
+export function createGL(canvas, { alpha = false } = {}) {
+  const gl = canvas.getContext('webgl2', { antialias: false, alpha, depth: false, stencil: false, powerPreference: 'high-performance', preserveDrawingBuffer: false });
   if (!gl) throw new Error('This game needs WebGL 2, which this browser does not offer.');
   const floats = Boolean(gl.getExtension('EXT_color_buffer_float')) || Boolean(gl.getExtension('EXT_color_buffer_half_float'));
   gl.getExtension('OES_texture_float_linear');

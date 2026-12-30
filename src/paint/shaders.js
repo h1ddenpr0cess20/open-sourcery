@@ -508,7 +508,7 @@ void main() { int k = gl_VertexID; vec2 q = vec2(k == 1 || k == 3 ? 1.0 : -1.0, 
 export const COMPOSITE = `
 in vec2 vUv; out vec4 oColor;
 uniform sampler2D uScene; uniform sampler2D uInfo; uniform sampler2D uDepth; uniform sampler2D uWet; uniform vec2 uSize; uniform vec2 uNearFar; uniform float uPixel; uniform float uTime;
-uniform vec4 uPage; uniform vec4 uMood; uniform vec4 uReveal; uniform float uWetOn; uniform vec3 uGrade; uniform mat4 uUnproject; uniform vec3 uEye; uniform float uFoot;
+uniform vec4 uPage; uniform vec4 uMood; uniform vec4 uReveal; uniform float uWetOn; uniform vec3 uGrade; uniform mat4 uUnproject; uniform vec3 uEye; uniform float uFoot; uniform float uCut;
 ${NOISE}${PAGE}
 float eyeDepth(vec2 uv) { float z = texture(uDepth, uv).r * 2.0 - 1.0; return 2.0 * uNearFar.x * uNearFar.y / (uNearFar.y + uNearFar.x - z * (uNearFar.y - uNearFar.x)); }
 vec3 S(vec2 uv, float l) { return textureLod(uScene, uv, l).rgb; }
@@ -556,6 +556,11 @@ void main() {
     c *= exp(-take * 1.55); c = mix(c, PAPER * 1.04, clamp(q.a * (0.85 + 0.3 * tooth), 0.0, 0.97));
   }
   c = mix(vec3(dot(c, vec3(0.25, 0.6, 0.15))), c, uMood.x) * uGrade;
+  if (uCut > 0.5) {
+    // Cut out, to be laid on another sheet: things are solid, and loose paint takes from what is under it as it would from the paper.
+    float on = (step(0.01, id) * 2.0 + step(0.01, r1.r) + step(0.01, r2.r) + step(0.01, r3.r) + step(0.01, r4.r)) / 6.0; vec3 s = toSRGB(c), p = toSRGB(PAPER * 0.985), t = min(s / p, vec3(1.0));
+    float a = clamp((1.0 - min(t.r, min(t.g, t.b)) - 0.07) / 0.93, 0.0, 1.0); oColor = mix(vec4(min(max(s - (1.0 - a) * p, vec3(0.0)), vec3(a)), a), vec4(s, 1.0), on); return;
+  }
   // The border, where the painter stopped.
   vec2 m = min(vUv, 1.0 - vUv) * uSize / uPixel; float away = min(m.x, m.y);
   float rough = (texture(uPaper, px / 1400.0).g - 0.5) * 64.0 + (texture(uPaper, px / 330.0).b - 0.5) * 18.0 + (paper.r - 0.5) * 5.0;

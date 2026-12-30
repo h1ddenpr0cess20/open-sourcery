@@ -75,4 +75,6 @@ npm test
 
 The tests check that everything in the story can be walked to, that everyone in it exists, that fights at each level can be won, and that no tune drops a beat. `node scripts/playthrough.cjs 0 71` (with `npm run dev` going, and Playwright about) plays the whole story by itself, and `node scripts/pad.cjs` plays the start, the books, a shop, and a fight with nothing but a made-up controller.
 
+`dev/montage/` (with `npm run dev` going, <http://localhost:5199/dev/montage/>) is Bristle casting, on an empty sheet of paper, cut to the coven's tune. It has no end, and is never cut the same way twice (`?seed=7` for the same one again). `node scripts/film.cjs sheet 'http://localhost:5199/dev/montage/?seed=7' sheet.png` makes a contact sheet of the first forty seconds or so, and `video` in place of `sheet` an MP4 (with ffmpeg).
+
 More scripts look for what the eye would catch, and need no browser: `pieces.mjs` (parts of a model that float apart from the rest), `clip.mjs` (weapons, arms and clothes that go through people), `places.mjs` (things in the towns that go through one another), `feet.mjs` (feet in the ground on slopes) and `spots.mjs` (room for every fight), each in `scripts`.
